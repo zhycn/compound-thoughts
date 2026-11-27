@@ -15,11 +15,13 @@
   /* ---------- 正文排版 ---------- */
   --font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC",
     "Microsoft YaHei", system-ui, -apple-system, sans-serif;
-  --font-size: 16.5px;
-  --line-height: 1.8;
+  --font-size: 17px;
+  --line-height: 1.85;
   --font-weight: 400;
-  --content-max-width: 44rem;
-  --margin-block: 1.05rem;
+  --content-max-width: 40rem;
+  --margin-block: 1.1rem;
+  /* v5 用这个变量替代了 v4 的 topMargin：锚点跳转时标题不会贴到视口顶端 */
+  --scroll-padding-top: 2.5rem;
 
   /* ---------- 标题 ---------- */
   --strong-color: #1f1c18;
@@ -153,6 +155,13 @@ input:focus-visible,
   color: color-mix(in srgb, var(--color-text), transparent 22%);
   line-height: 1.9;
 }
+/* 封面文案限宽，避免 390px 上出现一两个字的孤行 */
+.cover-main > p,
+.cover-main > blockquote {
+  max-width: 24em;
+  margin-inline: auto;
+  text-wrap: pretty;
+}
 
 /* ---------- 侧边栏 ---------- */
 .sidebar .sidebar-name {
@@ -166,6 +175,15 @@ input:focus-visible,
 }
 .sidebar-nav a:hover {
   color: var(--theme-color);
+}
+.sidebar > h1 .app-name-link {
+  color: var(--sidebar-name-color);
+}
+.sidebar-nav li.active > a {
+  font-weight: 600;
+}
+.markdown-section p {
+  text-wrap: pretty;
 }
 
 /* ---------- 上下篇（社区插件自带样式，这里提高优先级覆盖） ---------- */
@@ -221,5 +239,16 @@ html .pagination-item:not(:last-child) a:hover .pagination-item-title {
     --cover-bg-overlay: radial-gradient(transparent 62%, rgba(0, 0, 0, 0.35));
     --cover-title-color: #f2ede3;
     --mark-bg: #4b3a12;
+    color-scheme: dark;
+  }
+
+  /* 两个社区插件的样式里写死了颜色：复制按钮永远白字、搜索清除按钮永远白叉，
+     深色主题下强调色变浅，这两处必须跟着改，否则只有 2:1 左右 */
+  .docsify-copy-code-button {
+    color: #171614;
+  }
+  .sidebar .search .clear-button::before,
+  .sidebar .search .clear-button::after {
+    background: #171614;
   }
 }

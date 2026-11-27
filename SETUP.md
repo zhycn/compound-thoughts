@@ -161,8 +161,8 @@ v5 的主题模型和 v4 完全不同：**一个 core 主题 + 若干 add-on**�
 | `--color-text` | `#2c2925` | 墨色正文 |
 | `--theme-color` | `#3b6b7a` | 强调色：链接、激活项、按钮 |
 | `--font-family` | PingFang SC 等 | 正文/界面字体 |
-| `--font-size` / `--line-height` | `16.5px` / `1.8` | 中文正文的密度 |
-| `--content-max-width` | `44rem` | 正文栏宽（约 40 个汉字一行） |
+| `--font-size` / `--line-height` | `17px` / `1.85` | 中文正文的密度 |
+| `--content-max-width` | `40rem` | 正文栏宽（约 38–40 个汉字一行） |
 | `--sidebar-bg` / `--sidebar-border-color` | `#f6f2e9` / `#e7e0d2` | 侧边栏纸色与分隔线 |
 | `--cover-bg` | 暖色径向渐变 | 封面背景 |
 | `--button-bg` / `--button-color` | `#2c2925` / `#fbf9f4` | 封面按钮 |

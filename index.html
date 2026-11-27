@@ -65,6 +65,9 @@
       notFoundPage: true,
       skipLink: '跳到正文',
 
+      // 站外链接不参与内部路由编译（以后正文里出现外链时的保险）
+      noCompileLinks: ['^https?://', '^mailto:'],
+
       // 深层页面会去找所在目录的 _sidebar.md，统一别名到根目录，少五个 404
       alias: {
         '/.*/_sidebar.md': '/_sidebar.md'
