@@ -57,32 +57,35 @@
 ## 三、`index.html` 关键点
 
 1. **运行时用 `dist/`，不是 `lib/`**
+
    ```html
    <script src="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/docsify.min.js"></script>
    ```
+
    v5 包里还留着一个 `lib/docsify.min.js`，返回 200，但内容其实是 **v4.13.1**，只在控制台打一行弃用警告。别用它。
 
-2. **官方插件也在 `dist/plugins/` 下**，v5 内置：`search`、`zoom-image`、`front-matter`、`emoji`、`external-script`、`disqus`、`ga`、`gtag`、`matomo`、`gitalk`。本仓库只用了 `search`；写代码块之后再加 `zoom-image`（有图片时才有意义）。
+2. **官方插件也在 `dist/plugins/` 下**。v5 内置：`search`、`zoom-image`、`front-matter`、`emoji`、`external-script`、`disqus`、`ga`、`gtag`、`matomo`、`gitalk`。本仓库只用了 `search`；等正文里真出现图片，再加 `zoom-image`（它只放大图片，和代码块无关）。
 
 3. **`pagination` / `copy-code` 不在 v5 包里**，用社区包并锁版本：
+
    ```html
    <script src="https://cdn.jsdelivr.net/npm/docsify-pagination@2.10.1/dist/docsify-pagination.min.js"></script>
    <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code@3.0.2/dist/docsify-copy-code.min.js"></script>
    ```
 
-4. **封面用 `onlyCover: true`**：先只看封面，点“开始阅读”进入正文。
-   这不是审美选择，是版面问题——`onlyCover: false` 时封面占满第一屏，而 v5 把侧边栏和搜索框放在 `<main>` 里、封面之后，于是**首屏看不到任何导航**（桌面端要滚一屏，手机端连汉堡按钮都在屏幕外）。
+4. **封面用 `onlyCover: true`**：先只看封面，点“开始阅读”进入正文。这不是审美选择，是版面问题——`onlyCover: false` 时封面占满第一屏，而 v5 把侧边栏和搜索框放在 `<main>` 里、封面之后，于是**首屏看不到任何导航**（桌面端要滚一屏，手机端连汉堡按钮都在屏幕外）。
 
-5. **深链少发 404**：`alias: { '/.*/_sidebar.md': '/_sidebar.md' }`。否则从 `notes/xxx` 进入时 docsify 会去找 `notes/_sidebar.md`，404 之后才回退到根目录。
-   不要改成 `loadSidebar: '/_sidebar.md'`——会请求 `http://_sidebar.md/` 并把侧边栏弄空。
+5. **深链少发 404**：`alias: { '/.*/_sidebar.md': '/_sidebar.md' }`。否则从 `notes/xxx` 进入时 docsify 会去找 `notes/_sidebar.md`，404 之后才回退到根目录。不要改成 `loadSidebar: '/_sidebar.md'`——会请求 `http://_sidebar.md/` 并把侧边栏弄空。
 
-6. **每页标题**：v5 没有 `documentTitle` 之类的配置项（那是 v4 教程的残留）。本仓库用一个 6 行插件钩子把页面 `<title>` 改成“当前文章名 · 复利与沉思”。
+6. **每页标题**：v5 没有 `documentTitle` 之类的配置项（那是 v4 教程的残留）。本仓库用一个插件钩子把页面 `<title>` 改成“当前文章名 · 复利与沉思”。
 
 7. **容错**：`#app` 为空时，`docsify.min.js` 的 `onerror` 会显示“脚本没加载成功 + GitHub 原文链接”；另有一份 `<noscript>` 兜底。
 
 8. **`executeScript: false`**：它只阻断 Markdown 里 `<script>` 标签的执行，**不会清理 HTML，也不会拦内联事件**（`<img onerror>` 仍然会跑）。手记里贴来源不明的 HTML 时要自己看一眼。
 
-其他配置：`loadSidebar` + `subMaxLevel: 2`（侧边栏展开当前页的二级标题）、`auto2top`、`notFoundPage` + `_404.md`、`skipLink: '跳到正文'`。
+9. **可访问性补丁**：`hook.ready` 给封面补 `role="main"`、把 GitHub 角标包进 `<aside aria-label="仓库链接">`、`hook.doneEach` + `MutationObserver` 给顶部进度条补 `aria-hidden`。这三处都是 Docsify 自己生成的结构问题，用最小 DOM 改动修掉。axe-core 跑下来，封面页 0 违规，正文页只剩三条 Docsify 上游问题：`<main role="presentation">` 的 role 冲突、侧边栏按钮里嵌套了可交互元素、`#__sidebar` 的 `role="none"` 与 `tabindex` 冲突——改它们要重写 Docsify 的侧边栏交互，收益不值，先留着。
+
+其他配置：`loadSidebar` + `subMaxLevel: 2`（侧边栏展开当前页的二级标题）、`auto2top`、`notFoundPage` + `_404.md`、`skipLink: '跳到正文'`、`noCompileLinks`（外链不被内部路由改写）。
 
 ---
 
@@ -190,9 +193,11 @@ v5 的主题模型和 v4 完全不同：**一个 core 主题 + 若干 add-on**�
 
 1. **建文件**：`notes/YYYY-MM-DD-标题.md`，第一行写 `# 标题`。
 2. **挂到主题页**：在对应 `topics/*.md` 里加一行
+
    ```markdown
    - [标题](notes/YYYY-MM-DD-标题.md) —— 一句话说明这篇在讲什么
    ```
+
    **链接从站点根目录写起，不要写 `../notes/...`**：v5 默认 `relativePath: false`，`../` 会被原样带进 hash，变成 `#/../notes/…`，还会让上下篇导航失效。
    代价是这类链接在 GitHub 的 Markdown 预览里点不开（GitHub 按文件所在目录解析）——站点能跑、GitHub 预览不能，取舍时以站点为准；需要在 GitHub 上也能点，就写成完整的 `https://zhycn.github.io/compound-thoughts/#/notes/...`。
 3. **想被搜到**：把这篇也加进 `_sidebar.md` 的“最近手记”，并把最旧的一条挪出去。

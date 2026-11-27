@@ -203,8 +203,10 @@ html .pagination-item-label {
   color: color-mix(in srgb, var(--color-text), transparent 30%);
 }
 html .pagination-item:not(:last-child) a .pagination-item-label,
-html .pagination-item:not(:last-child) a .pagination-item-title {
-  /* 插件默认把“上一篇”压到 0.3 透明度，小字对比度不够；这里不压暗，靠颜色区分主次 */
+html .pagination-item:not(:last-child) a .pagination-item-title,
+html .pagination-item:last-child .pagination-item-label {
+  /* 插件默认把“上一篇”压到 0.3、“下一篇”标签压到 0.6，小字对比度不够；
+     这里一律不压暗，靠字号和颜色区分主次 */
   opacity: 1;
 }
 html .pagination-item:not(:last-child) a:hover .pagination-item-label,

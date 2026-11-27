@@ -1,0 +1,8 @@
+{
+  // 中文长文按 80 列折行没有意义（markdownlint 默认 MD013）
+  "MD013": false,
+  // docsify 的 _sidebar.md / _coverpage.md 按约定不以 h1 开头
+  "MD041": false,
+  // 侧边栏分组标题、落款用加粗/斜体充当小标题，是有意为之
+  "MD036": false
+}

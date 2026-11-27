@@ -103,10 +103,54 @@
       plugins: [
         function (hook) {
           var siteName = '复利与沉思';
+
           hook.doneEach(function () {
             var h1 = document.querySelector('.markdown-section h1');
             var page = h1 && h1.textContent.trim();
             document.title = page && page !== siteName ? page + ' · ' + siteName : siteName;
+
+            // 顶部进度条是装饰，读屏念它没有意义（Docsify 自己给的 aria-label 是 Loading...）
+            hideProgress();
+          });
+
+          // 进度条是 Docsify 在渲染之后才插进 DOM 的，可能晚于 doneEach，所以两种时机都补一次
+          function hideProgress() {
+            var progress = document.querySelector('.progress');
+            if (progress && !progress.hasAttribute('aria-hidden')) {
+              progress.setAttribute('aria-hidden', 'true');
+            }
+          }
+
+          // 可访问性补丁：只改 Docsify 生成的结构，不影响它自己的交互逻辑。
+          // 1) 封面在 onlyCover 模式下是唯一可见内容，给它一个 main 地标
+          // 2) GitHub 角标在 body 里裸着，包一层 aside 让它落在 landmark 里
+          // 3) 顶部进度条是装饰，对读屏隐藏（在 doneEach 里处理，因为它渲染后才出现）
+          hook.ready(function () {
+            var cover = document.querySelector('section.cover');
+            // Docsify 默认给封面 role="complementary"；onlyCover 模式下它是唯一可见内容，改成 main
+            if (cover) cover.setAttribute('role', 'main');
+
+            var corner = document.querySelector('.github-corner');
+            if (corner && corner.parentElement === document.body) {
+              var wrap = document.createElement('aside');
+              wrap.setAttribute('aria-label', '仓库链接');
+              document.body.insertBefore(wrap, corner);
+              wrap.appendChild(corner);
+            }
+
+            hideProgress();
+
+            // Docsify 会在每次路由切换时重建进度条，属性会被抹掉；
+            // 用 MutationObserver 兜住（rAF 节流，站点很小，开销可忽略）
+            var scheduled = false;
+            new MutationObserver(function () {
+              if (scheduled) return;
+              scheduled = true;
+              requestAnimationFrame(function () {
+                scheduled = false;
+                hideProgress();
+              });
+            }).observe(document.body, { childList: true, subtree: true });
           });
         }
       ]
