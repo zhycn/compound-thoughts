@@ -65,8 +65,10 @@
       notFoundPage: true,
       skipLink: '跳到正文',
 
-      // 站外链接不参与内部路由编译（以后正文里出现外链时的保险）
-      noCompileLinks: ['^https?://', '^mailto:'],
+      // 站外链接不参与内部路由编译（以后正文里出现外链时的保险）。
+      // v5 会把这些字符串当正则、对「整个 href」做匹配（new RegExp(`^${pattern}$`)），
+      // 所以不能自己再加 ^ / $，否则永远匹配不上真实链接。
+      noCompileLinks: ['https?://.*', 'mailto:.*'],
 
       // 深层页面会去找所在目录的 _sidebar.md，统一别名到根目录，少五个 404
       alias: {
@@ -107,7 +109,9 @@
           hook.doneEach(function () {
             var h1 = document.querySelector('.markdown-section h1');
             var page = h1 && h1.textContent.trim();
-            document.title = page && page !== siteName ? page + ' · ' + siteName : siteName;
+            // 标题里已经带站点名时不再追加，避免出现「复利与沉思 · 站点搭建与维护 · 复利与沉思」
+            document.title =
+              page && page.indexOf(siteName) === -1 ? page + ' · ' + siteName : page || siteName;
 
             // 顶部进度条是装饰，读屏念它没有意义（Docsify 自己给的 aria-label 是 Loading...）
             hideProgress();

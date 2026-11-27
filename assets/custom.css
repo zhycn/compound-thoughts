@@ -47,6 +47,17 @@
 
   /* ---------- 代码 / 引用 / 表格 ---------- */
   --code-bg: #f1ece2;
+  /* 代码高亮：core 自带的 token 色在纸色底上只有 2.9:1 左右，这组全部 ≥ 4.9:1 */
+  --codeblock-comment: #6b6459;
+  --codeblock-keyword: #1f5b8b;
+  --codeblock-function: #8c2f52;
+  --codeblock-selector: #2f6b3a;
+  --codeblock-tag: #7a3550;
+  --codeblock-operator: #5a4a2a;
+  --codeblock-property: #6b4a1f;
+  --codeblock-punctuation: #5f5a52;
+  --codeblock-variable: #7a4a12;
+  --codeblock-important: #8a2f1f;
   --border-radius: 4px;
   --blockquote-bg: #f4efe4;
   --blockquote-border-color: var(--theme-color);
@@ -64,11 +75,10 @@
     "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
 }
 
-/* 手机上让正文左右留白窄一点，避免每行只有十几个汉字 */
+/* 手机上让正文左右留白窄一点，避免每行只有十几个汉字（字号保持 17px 不变） */
 @media (max-width: 600px) {
   :root {
     --content-margin-inline: 22px;
-    --font-size: 17px;
   }
 }
 
@@ -215,10 +225,14 @@ html .pagination-item:not(:last-child) a:hover .pagination-item-title {
 }
 
 /* ---------- 复制代码按钮：贴合纸墨色 ---------- */
-.docsify-copy-code-button {
+/* core 的 button:not([type])（0,1,1）会把插件写死的白字改回正文色，所以这里要用
+   同样具体度的 button.docsify-copy-code-button 才压得住；按钮底色是强调色，
+   文字用底色本身（浅色=纸白、深色=墨色），两种模式下对比度都在 5:1 以上 */
+button.docsify-copy-code-button {
   border-radius: 0 var(--border-radius) 0 var(--border-radius);
   font-size: 0.8rem;
   letter-spacing: 0.08em;
+  color: var(--color-bg);
 }
 
 /* ---------- 深色模式：同一套变量换一组值，不额外加载 core-dark ---------- */
@@ -232,6 +246,17 @@ html .pagination-item:not(:last-child) a:hover .pagination-item-title {
     --sidebar-border-color: #2b2925;
     --sidebar-name-color: #ece6da;
     --code-bg: #23211d;
+    /* 深色下同一组 token 换亮色，全部 ≥ 5.3:1（core 默认的 #990055 在深底上只有 1.9:1） */
+    --codeblock-comment: #9a9488;
+    --codeblock-keyword: #8ec7ea;
+    --codeblock-function: #e5a3bd;
+    --codeblock-selector: #a8d69a;
+    --codeblock-tag: #e0b0c8;
+    --codeblock-operator: #d8c9a8;
+    --codeblock-property: #e3c98a;
+    --codeblock-punctuation: #b8b2a6;
+    --codeblock-variable: #e8c69a;
+    --codeblock-important: #f0a89a;
     --form-element-bg: #201f1b;
     --form-element-border-color: #35322c;
     --blockquote-bg: #201e1a;
@@ -244,11 +269,14 @@ html .pagination-item:not(:last-child) a:hover .pagination-item-title {
     color-scheme: dark;
   }
 
-  /* 两个社区插件的样式里写死了颜色：复制按钮永远白字、搜索清除按钮永远白叉，
-     深色主题下强调色变浅，这两处必须跟着改，否则只有 2:1 左右 */
-  .docsify-copy-code-button {
-    color: #171614;
+  /* 搜索框的占位文字沿用了浏览器默认灰（#757575），在深色底色上只有 3.6:1；
+     复制按钮的文字已经由上面的 --color-bg 规则处理，不再需要单独覆盖 */
+  .sidebar .search input::placeholder {
+    color: color-mix(in srgb, var(--color-text), transparent 30%);
   }
+
+  /* 社区插件的样式里写死了颜色：搜索清除按钮永远白叉，
+     深色主题下强调色变浅，这里必须跟着改，否则只有 2:1 左右 */
   .sidebar .search .clear-button::before,
   .sidebar .search .clear-button::after {
     background: #171614;

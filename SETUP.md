@@ -24,6 +24,9 @@
 ├── _404.md                  # 找不到页面时的中文提示
 ├── .nojekyll                # 必须：空文件，防止 GitHub Pages 的 Jekyll 忽略下划线文件
 ├── .gitignore
+├── .markdownlint.jsonc      # markdownlint 规则（MD013 / MD041 / MD036 按本项目的约定关掉）
+├── LICENSE                  # MIT
+├── SETUP.md                 # 本文档：搭建与维护说明
 ├── about.md                 # 关于这本手记
 ├── topics/                  # 主题索引页
 │   ├── 复利.md
@@ -47,8 +50,8 @@
 | `docsify` | **5.1.0** | 5.0.0 于 2026-07-23 发布，5.1.0 于 2026-10-30 发布，**已经是正式稳定版**，不再是 RC |
 | `docsify-cli` | 5.0.0 | 本地预览用，`serve` 默认端口 3000，Node ≥ 20.11 |
 | `docsify-pagination` | 2.10.1 | 社区插件，v5 未内置；**最后发版 2022-06**，能用但要留意长期风险 |
-| `docsify-copy-code` | 3.0.2 | 社区插件，v5 未内置；已引入，但站内目前没有代码块，尚未在真实内容上验证 |
-| 官方主题 | `docsify@5.1.0/dist/themes/core.min.css` | v5 自带主题，替代了 v4 时代的 `docsify-themeable` |
+| `docsify-copy-code` | 3.0.2 | 社区插件，v5 未内置；已引入，`SETUP.md` 里的命令块会渲染出“复制”按钮（正文手记目前没有代码块） |
+| 官方主题 | `docsify@5.1.0/dist/themes/core.min.css` | v5 自带主题，替代了 v4 的 `vue` / `buble` 等内置主题（`docsify-themeable` 是第三方，见第九节） |
 
 站内 CDN 全部写死版本号（`docsify@5.1.0`），并用 `https://` 而不是协议相对的 `//`——后者在 http 下会多一次跳转。升级时同一处改版本号即可。
 
@@ -75,7 +78,7 @@
 
 4. **封面用 `onlyCover: true`**：先只看封面，点“开始阅读”进入正文。这不是审美选择，是版面问题——`onlyCover: false` 时封面占满第一屏，而 v5 把侧边栏和搜索框放在 `<main>` 里、封面之后，于是**首屏看不到任何导航**（桌面端要滚一屏，手机端连汉堡按钮都在屏幕外）。
 
-5. **深链少发 404**：`alias: { '/.*/_sidebar.md': '/_sidebar.md' }`。否则从 `notes/xxx` 进入时 docsify 会去找 `notes/_sidebar.md`，404 之后才回退到根目录。不要改成 `loadSidebar: '/_sidebar.md'`——会请求 `http://_sidebar.md/` 并把侧边栏弄空。
+5. **深链少发 404**：`alias: { '/.*/_sidebar.md': '/_sidebar.md' }`。否则从 `notes/xxx` 进入时 docsify 会去找 `notes/_sidebar.md`，404 之后才回退到根目录（本地实测：少这一次 404）。不要改成 `loadSidebar: '/_sidebar.md'`——它会被拼在当前页目录后面（`notes//_sidebar.md`），请求失败后侧边栏是空的；本项目现在能正常显示，是因为上面的 `alias` 把它重定向回了根目录。
 
 6. **每页标题**：v5 没有 `documentTitle` 之类的配置项（那是 v4 教程的残留）。本仓库用一个插件钩子把页面 `<title>` 改成“当前文章名 · 复利与沉思”。
 
@@ -154,7 +157,7 @@ v5 的主题模型和 v4 完全不同：**一个 core 主题 + 若干 add-on**�
 
 本仓库的选择是：**core 主题打底，再加一层自己的 `assets/custom.css`**，只用变量覆盖 + 少量排版选择器，不 fork、不替换 core。这样上游升级不会把布局打散，改配色也只需要动一个文件。
 
-配色：暖白纸 `#fbf9f4` + 墨色正文 `#2c2925` + 靛青强调 `#3b6b7a`；标题用宋体（`Songti SC` → `Noto Serif CJK SC` → `SimSun`），正文用系统无衬线；手机上加宽字号、收窄留白。
+配色：暖白纸 `#fbf9f4` + 墨色正文 `#2c2925` + 靛青强调 `#3b6b7a`；标题用宋体（`Songti SC` → `Noto Serif CJK SC` → `SimSun`），正文用系统无衬线；手机上把左右留白收到 22px，字号保持 17px。
 
 常用变量（改这几个就能换风格）：
 
@@ -170,6 +173,7 @@ v5 的主题模型和 v4 完全不同：**一个 core 主题 + 若干 add-on**�
 | `--cover-bg` | 暖色径向渐变 | 封面背景 |
 | `--button-bg` / `--button-color` | `#2c2925` / `#fbf9f4` | 封面按钮 |
 | `--code-bg` | `#f1ece2` | 行内代码/代码块底色 |
+| `--codeblock-*` | 见 `custom.css` | 代码高亮 token 色：core 自带那组在纸色底上只有 2.9:1，这里换成浅色 ≥4.9:1、深色 ≥5.3:1 的一组 |
 
 **深色模式**：同一套变量在 `@media (prefers-color-scheme: dark)` 里换一组值，跟随系统，不额外加载官方 `core-dark` add-on（两套都开会互相覆盖）。想手动切换的话，把 `custom.css` 里那段 `@media` 改成 `[data-theme="dark"]` 选择器，再加一个按钮切 `document.documentElement.dataset.theme`。
 
