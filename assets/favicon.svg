@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="复利与沉思">
+  <rect width="64" height="64" rx="12" fill="#fbf9f4"/>
+  <path d="M12 50c10 0 14-4 18-14s8-16 18-18" fill="none" stroke="#3b6b7a" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="48" cy="18" r="5" fill="#b4492c"/>
+</svg>

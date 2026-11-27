@@ -4,28 +4,46 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no, viewport-fit=cover">
   <title>复利与沉思</title>
-  <meta name="description" content="关于哲学、理财与长期主义的手记">
-  <meta name="theme-color" content="#2b3a42">
+  <meta name="description" content="关于哲学、理财与长期主义的手记：复利、风险、自由、欲望与判断的零散思考。">
+  <meta name="author" content="zhycn">
 
-  <!-- Docsify 5 官方主题（core.css 是 v5 的默认主题） -->
-  <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/docsify@5/dist/themes/core.min.css">
+  <link rel="canonical" href="https://zhycn.github.io/compound-thoughts/">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <meta name="theme-color" content="#fbf9f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#171614" media="(prefers-color-scheme: dark)">
 
-  <!-- 可选：深色主题。取消下面这行的注释即可，必须排在 core.min.css 之后 -->
-  <!-- <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/docsify@5/dist/themes/addons/core-dark.min.css"> -->
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:site_name" content="复利与沉思">
+  <meta property="og:title" content="复利与沉思">
+  <meta property="og:description" content="关于哲学、理财与长期主义的手记：复利、风险、自由、欲望与判断的零散思考。">
+  <meta property="og:url" content="https://zhycn.github.io/compound-thoughts/">
+  <meta property="og:image" content="https://zhycn.github.io/compound-thoughts/assets/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
 
-  <style>
-    /*
-     * Docsify 5 在没指定封面背景时，每次刷新会随机生成一条 oklch 渐变，
-     * 导致同一个站点每次打开颜色都不一样。这里固定成“纸白 → 浅蓝”。
-     * 想换纯色/背景图，也可以改 _coverpage.md 最后一行（见 SETUP.md 第八节）。
-     */
-    :root {
-      --cover-bg: linear-gradient(150deg, #f7f9fb 0%, #dde9f2 100%);
-    }
-  </style>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+
+  <!-- Docsify 5 官方核心主题 -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/themes/core.min.css">
+
+  <!-- 本项目自己的“纸墨”主题：在 core 之上覆盖变量与排版，深色模式也在这里 -->
+  <link rel="stylesheet" href="assets/custom.css">
+
+  <!-- 可选：官方深色 add-on。本主题已自带深色模式，默认不加载，避免两套颜色互相覆盖 -->
+  <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/themes/addons/core-dark.min.css" media="(prefers-color-scheme: dark)"> -->
 </head>
 <body>
   <div id="app"></div>
+
+  <noscript>
+    <div style="max-width:34rem;margin:12vh auto;padding:0 24px;font:400 16px/1.9 'PingFang SC',system-ui,sans-serif;color:#2c2925">
+      <p>这个站点由 Docsify 在浏览器里渲染 Markdown，需要启用 JavaScript。</p>
+      <p>也可以直接在 <a href="https://github.com/zhycn/compound-thoughts" style="color:#3b6b7a">GitHub 仓库</a> 里阅读原文。</p>
+    </div>
+  </noscript>
 
   <script>
     window.$docsify = {
@@ -38,14 +56,21 @@
       subMaxLevel: 2,
       maxLevel: 3,
 
-      // 封面页：_coverpage.md；onlyCover: false 表示封面与首页内容同时显示
+      // 封面页：_coverpage.md。onlyCover: true 表示先看封面，点“开始阅读”进入正文，
+      // 这样打开站点不会出现“一屏封面、侧边栏和搜索都在屏幕外”的死版面。
       coverpage: true,
-      onlyCover: false,
+      onlyCover: true,
 
       auto2top: true,
       notFoundPage: true,
+      skipLink: '跳到正文',
 
-      // 站内 Markdown 里不执行内联脚本（默认 false，更安全；确有需要再改 true）
+      // 深层页面会去找所在目录的 _sidebar.md，统一别名到根目录，少五个 404
+      alias: {
+        '/.*/_sidebar.md': '/_sidebar.md'
+      },
+
+      // 只阻断 Markdown 里的 <script> 标签，不清理 HTML / 内联事件（详见 SETUP.md）
       executeScript: false,
 
       // 搜索：paths 默认 'auto'，索引 _sidebar.md 里列出的页面
@@ -69,19 +94,41 @@
         nextText: '下一篇',
         // 只在同一目录内翻页（notes/ 内部、topics/ 内部），不跨主题
         crossChapter: false
-      }
+      },
+
+      // v5 没有 documentTitle 之类的配置项，用插件钩子把页面标题换成当前文章名
+      plugins: [
+        function (hook) {
+          var siteName = '复利与沉思';
+          hook.doneEach(function () {
+            var h1 = document.querySelector('.markdown-section h1');
+            var page = h1 && h1.textContent.trim();
+            document.title = page && page !== siteName ? page + ' · ' + siteName : siteName;
+          });
+        }
+      ]
     };
   </script>
 
-  <!-- Docsify 5 运行时（dist 是 v5 的正式构建路径） -->
-  <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/docsify.min.js"></script>
+  <!-- Docsify 5 运行时（dist 是 v5 的正式构建路径；版本固定，避免 minor 变更带来意外） -->
+  <script>
+    function docsifyLoadFailed() {
+      var app = document.getElementById('app');
+      if (app) {
+        app.innerHTML = '<div style="max-width:34rem;margin:12vh auto;padding:0 24px;font:400 16px/1.9 \'PingFang SC\',system-ui,sans-serif;color:#2c2925">' +
+          '<p>站点脚本没有加载成功，可能是网络问题或浏览器插件拦截了 CDN。</p>' +
+          '<p>可以直接到 <a href="https://github.com/zhycn/compound-thoughts" style="color:#3b6b7a">GitHub 仓库</a> 阅读原文。</p>' +
+          '</div>';
+      }
+    }
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/docsify.min.js" onerror="docsifyLoadFailed()"></script>
 
   <!-- 官方插件 -->
-  <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/plugins/search.min.js"></script>
-  <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/plugins/zoom-image.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/plugins/search.min.js"></script>
 
-  <!-- 社区插件（docsify 5 未内置，版本已固定） -->
-  <script src="//cdn.jsdelivr.net/npm/docsify-pagination@2.10.1/dist/docsify-pagination.min.js"></script>
-  <script src="//cdn.jsdelivr.net/npm/docsify-copy-code@3.0.2/dist/docsify-copy-code.min.js"></script>
+  <!-- 社区插件（docsify 5 未内置，版本固定） -->
+  <script src="https://cdn.jsdelivr.net/npm/docsify-pagination@2.10.1/dist/docsify-pagination.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code@3.0.2/dist/docsify-copy-code.min.js"></script>
 </body>
 </html>

@@ -1,0 +1,225 @@
+/* ==========================================================================
+   复利与沉思 · 纸墨主题
+   在 Docsify 5 的 core 主题之上做一层覆盖：只改 CSS 变量 + 少量排版选择器，
+   不替换 core，所以上游升级不会把布局打散。
+   配色：暖白纸 + 墨色正文 + 靛青强调；标题用宋体，正文用无衬线。
+   深色模式用同一套变量在 prefers-color-scheme 里换值。
+   ========================================================================== */
+
+:root {
+  /* ---------- 纸墨底色 ---------- */
+  --color-bg: #fbf9f4;
+  --color-text: #2c2925;
+  --theme-color: #3b6b7a;
+
+  /* ---------- 正文排版 ---------- */
+  --font-family: "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC",
+    "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+  --font-size: 16.5px;
+  --line-height: 1.8;
+  --font-weight: 400;
+  --content-max-width: 44rem;
+  --margin-block: 1.05rem;
+
+  /* ---------- 标题 ---------- */
+  --strong-color: #1f1c18;
+  --heading-color: var(--strong-color);
+  --heading-font-weight: 600;
+
+  /* ---------- 链接 ---------- */
+  --link-underline-thickness: 1px;
+  --link-underline-thickness-hover: 2px;
+
+  /* ---------- 侧边栏 ---------- */
+  --sidebar-width: 272px;
+  --sidebar-bg: #f6f2e9;
+  --sidebar-border-color: #e7e0d2;
+  --sidebar-name-font-size: 1.35rem;
+  --sidebar-name-color: #2c2925;
+  --sidebar-link-spacing: 0.8em;
+
+  /* ---------- 表单 / 搜索框 ---------- */
+  --form-element-bg: #fffdf9;
+  --form-element-border-color: #ded6c6;
+  --form-element-border-radius: 4px;
+
+  /* ---------- 代码 / 引用 / 表格 ---------- */
+  --code-bg: #f1ece2;
+  --border-radius: 4px;
+  --blockquote-bg: #f4efe4;
+  --blockquote-border-color: var(--theme-color);
+
+  /* ---------- 按钮（封面上的“开始阅读”） ---------- */
+  --button-bg: #2c2925;
+  --button-color: #fbf9f4;
+  --button-border-radius: 3px;
+
+  /* ---------- 封面 ---------- */
+  --cover-bg: radial-gradient(120% 120% at 50% 0%, #fffdf8 0%, #f2ece0 55%, #e7dfce 100%);
+  --cover-bg-overlay: radial-gradient(transparent 62%, rgba(120, 100, 70, 0.12));
+  --cover-title-color: #241f1a;
+  --cover-title-font: 600 clamp(2.2rem, 7vw, 3.4rem) "Songti SC",
+    "Noto Serif CJK SC", "Source Han Serif SC", "SimSun", serif;
+}
+
+/* 手机上让正文左右留白窄一点，避免每行只有十几个汉字 */
+@media (max-width: 600px) {
+  :root {
+    --content-margin-inline: 22px;
+    --font-size: 17px;
+  }
+}
+
+/* 中文标题用宋体：只加在标题和站点名上，正文保持无衬线 */
+.markdown-section h1,
+.markdown-section h2,
+.markdown-section h3,
+.markdown-section h4,
+.markdown-section h5,
+.markdown-section h6,
+.sidebar .sidebar-name,
+.cover-main h1,
+.cover-main blockquote p {
+  font-family: "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", "SimSun",
+    "Songti TC", serif;
+  letter-spacing: 0.01em;
+  font-feature-settings: "palt" 1;
+}
+
+/* 中文正文加一点点字距，长段落更松快 */
+.markdown-section p,
+.markdown-section li {
+  letter-spacing: 0.012em;
+}
+
+/* 标题：避免中文孤字，标题与正文之间留出呼吸 */
+.markdown-section h1,
+.markdown-section h2 {
+  text-wrap: balance;
+}
+.markdown-section h1 {
+  margin-block: 2.4rem 1.1rem;
+}
+.markdown-section h2 {
+  margin-block: 2rem 0.9rem;
+}
+.markdown-section h3 {
+  margin-block: 1.6rem 0.7rem;
+}
+
+/* 链接：细下划线 + 悬停加粗，不用纯蓝 */
+.markdown-section a {
+  text-underline-offset: 0.22em;
+}
+
+/* 引用块：左侧细线 + 纸色底 */
+.markdown-section blockquote {
+  border-left-width: 2px;
+  border-radius: 0 var(--border-radius) var(--border-radius) 0;
+  color: color-mix(in srgb, var(--color-text), transparent 15%);
+}
+
+/* 行内代码去掉过重的底 */
+.markdown-section code {
+  padding: 0.12em 0.34em;
+}
+
+/* 键盘可达性：统一的焦点环 */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+.pagination-item a:focus-visible {
+  outline: 2px solid var(--theme-color);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* 选中文本用靛青淡底 */
+::selection {
+  background: color-mix(in srgb, var(--theme-color), transparent 78%);
+}
+
+/* ---------- 封面文案 ---------- */
+.cover-main h1 {
+  letter-spacing: 0.05em;
+}
+.cover-main blockquote p {
+  font-size: 1.3rem;
+  font-weight: 400;
+  color: color-mix(in srgb, var(--color-text), transparent 12%);
+  letter-spacing: 0.04em;
+}
+.cover-main > p {
+  color: color-mix(in srgb, var(--color-text), transparent 22%);
+  line-height: 1.9;
+}
+
+/* ---------- 侧边栏 ---------- */
+.sidebar .sidebar-name {
+  letter-spacing: 0.06em;
+}
+.sidebar-nav p,
+.sidebar-nav p strong {
+  letter-spacing: 0.09em;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--color-text), transparent 28%);
+}
+.sidebar-nav a:hover {
+  color: var(--theme-color);
+}
+
+/* ---------- 上下篇（社区插件自带样式，这里提高优先级覆盖） ---------- */
+/* 插件的 <style> 是运行时注入的，排在 custom.css 之后，所以要加一层选择器 */
+html .docsify-pagination-container {
+  margin: 3.4rem 0 1rem;
+  border-top-color: var(--sidebar-border-color);
+}
+html .pagination-item-title {
+  font-size: 1.1rem;
+  letter-spacing: 0.01em;
+}
+html .pagination-item-label {
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: none;
+  color: color-mix(in srgb, var(--color-text), transparent 30%);
+}
+html .pagination-item:not(:last-child) a .pagination-item-label,
+html .pagination-item:not(:last-child) a .pagination-item-title {
+  /* 插件默认把“上一篇”压到 0.3 透明度，小字对比度不够；这里不压暗，靠颜色区分主次 */
+  opacity: 1;
+}
+html .pagination-item:not(:last-child) a:hover .pagination-item-label,
+html .pagination-item:not(:last-child) a:hover .pagination-item-title {
+  opacity: 1;
+}
+
+/* ---------- 复制代码按钮：贴合纸墨色 ---------- */
+.docsify-copy-code-button {
+  border-radius: 0 var(--border-radius) 0 var(--border-radius);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- 深色模式：同一套变量换一组值，不额外加载 core-dark ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #171614;
+    --color-text: #dcd5c7;
+    --theme-color: #7fb3c4;
+    --strong-color: #f2ede3;
+    --sidebar-bg: #1c1b18;
+    --sidebar-border-color: #2b2925;
+    --sidebar-name-color: #ece6da;
+    --code-bg: #23211d;
+    --form-element-bg: #201f1b;
+    --form-element-border-color: #35322c;
+    --blockquote-bg: #201e1a;
+    --button-bg: #dcd5c7;
+    --button-color: #171614;
+    --cover-bg: radial-gradient(120% 120% at 50% 0%, #211f1b 0%, #171614 60%, #0f0e0d 100%);
+    --cover-bg-overlay: radial-gradient(transparent 62%, rgba(0, 0, 0, 0.35));
+    --cover-title-color: #f2ede3;
+    --mark-bg: #4b3a12;
+  }
+}

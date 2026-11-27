@@ -2,7 +2,9 @@
 
 一个基于 **Docsify 5** 的零构建公开写作站：没有构建步骤、没有 GitHub Actions，`git push` 之后就更新。
 
-本文档记录的是**已经在本仓库里跑通并逐项验证过**的配置，不是从旧教程抄来的模板。文末有一节“与常见旧教程的差异”，列出了那些容易照抄出错的地方。
+线上地址：<https://zhycn.github.io/compound-thoughts/>
+
+本文档记录的是**已经在本仓库里跑通并逐项验证过**的配置，不是从旧教程抄来的模板。第十一节列出了照抄旧教程最容易踩的坑。
 
 ---
 
@@ -10,10 +12,16 @@
 
 ```text
 /
-├── index.html               # 站点入口，所有配置都在这里
-├── README.md                # 首页正文
+├── index.html               # 站点入口：配置、标题钩子、容错都在这
+├── assets/
+│   ├── custom.css           # “纸墨”主题：覆盖 v5 变量 + 排版，含深色模式
+│   ├── favicon.svg          # 站点图标
+│   ├── apple-touch-icon.png # iOS 添加到主屏的图标（180×180）
+│   └── og.png               # 分享卡片图（1200×630）
+├── README.md                # 首页正文（点封面“开始阅读”进入）
 ├── _coverpage.md            # 封面页
 ├── _sidebar.md              # 侧边栏（索引，不是完整目录）
+├── _404.md                  # 找不到页面时的中文提示
 ├── .nojekyll                # 必须：空文件，防止 GitHub Pages 的 Jekyll 忽略下划线文件
 ├── .gitignore
 ├── about.md                 # 关于这本手记
@@ -26,8 +34,8 @@
 │   ├── 2026-11-27-复利不只是利息.md
 │   ├── 2026-11-28-风险承受力是一种自我认识.md
 │   └── 2026-11-29-长期主义不是无限期等待.md
-└── _drafts/                 # 草稿：不链接、不进侧边栏，就不出现在站点和搜索里
-    └── 未完成的想法.md      # 注意：它并未被“隐藏”，见第五节
+└── _drafts/                 # 草稿：不链接、不进侧边栏，就不出现在导航和搜索里
+    └── 未完成的想法.md      # 注意：文件本身仍会被 Pages 发布，见第六节
 ```
 
 ---
@@ -37,33 +45,44 @@
 | 组件 | 版本 | 说明 |
 | --- | --- | --- |
 | `docsify` | **5.1.0** | 5.0.0 于 2026-07-23 发布，5.1.0 于 2026-10-30 发布，**已经是正式稳定版**，不再是 RC |
-| `docsify-cli` | 5.0.0 | 本地预览用，`serve` 默认端口 3000 |
-| `docsify-pagination` | 2.10.1 | 社区插件，Docsify 5 未内置，实测可用 |
-| `docsify-copy-code` | 3.0.2 | 社区插件，Docsify 5 未内置，实测可用 |
-| 官方主题 | `docsify@5/dist/themes/core.min.css` | v5 自带主题，替代了 `docsify-themeable` |
+| `docsify-cli` | 5.0.0 | 本地预览用，`serve` 默认端口 3000，Node ≥ 20.11 |
+| `docsify-pagination` | 2.10.1 | 社区插件，v5 未内置；**最后发版 2022-06**，能用但要留意长期风险 |
+| `docsify-copy-code` | 3.0.2 | 社区插件，v5 未内置；已引入，但站内目前没有代码块，尚未在真实内容上验证 |
+| 官方主题 | `docsify@5.1.0/dist/themes/core.min.css` | v5 自带主题，替代了 v4 时代的 `docsify-themeable` |
 
-站内所有 CDN 地址都走 jsDelivr（`//cdn.jsdelivr.net/npm/...`），协议相对，http/https 都能用。
+站内 CDN 全部写死版本号（`docsify@5.1.0`），并用 `https://` 而不是协议相对的 `//`——后者在 http 下会多一次跳转。升级时同一处改版本号即可。
 
 ---
 
 ## 三、`index.html` 关键点
 
-Docsify 5 和 4 在文件布局上有几处必须改的地方：
-
 1. **运行时用 `dist/`，不是 `lib/`**
    ```html
-   <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/docsify.min.js"></script>
+   <script src="https://cdn.jsdelivr.net/npm/docsify@5.1.0/dist/docsify.min.js"></script>
    ```
-2. **主题用 v5 自带的 `core.css`**，旧教程里的 `docsify-themeable` 是 v4 时代的产物（最后更新 2022 年）。深色主题同目录下有现成的 `addons/core-dark.min.css`，把它加在 `core.min.css` **之后**即可。
-3. **官方插件也在 `dist/plugins/` 下**，v5 内置的有：`search`、`zoom-image`、`front-matter`、`emoji`、`external-script`、`disqus`、`ga`、`gtag`、`matomo`、`gitalk`。
-4. **`pagination` 和 `copy-code` 不在 v5 包里**，需要用社区包，并且把版本固定住：
-   ```html
-   <script src="//cdn.jsdelivr.net/npm/docsify-pagination@2.10.1/dist/docsify-pagination.min.js"></script>
-   <script src="//cdn.jsdelivr.net/npm/docsify-copy-code@3.0.2/dist/docsify-copy-code.min.js"></script>
-   ```
-5. **`executeScript` 保持 `false`**：手记内容会混入 AI 整理稿，站内不该执行随意嵌入的脚本。真有需要再改 `true`。
+   v5 包里还留着一个 `lib/docsify.min.js`，返回 200，但内容其实是 **v4.13.1**，只在控制台打一行弃用警告。别用它。
 
-当前配置（注释见 `index.html`）：`loadSidebar` + `subMaxLevel: 2`（侧边栏会在当前页展开二级标题）、`coverpage` + `onlyCover: false`（封面与首页内容同时存在，读者不用先点“进入”）、`auto2top`、`notFoundPage`（未匹配路由显示 404 文案）。
+2. **官方插件也在 `dist/plugins/` 下**，v5 内置：`search`、`zoom-image`、`front-matter`、`emoji`、`external-script`、`disqus`、`ga`、`gtag`、`matomo`、`gitalk`。本仓库只用了 `search`；写代码块之后再加 `zoom-image`（有图片时才有意义）。
+
+3. **`pagination` / `copy-code` 不在 v5 包里**，用社区包并锁版本：
+   ```html
+   <script src="https://cdn.jsdelivr.net/npm/docsify-pagination@2.10.1/dist/docsify-pagination.min.js"></script>
+   <script src="https://cdn.jsdelivr.net/npm/docsify-copy-code@3.0.2/dist/docsify-copy-code.min.js"></script>
+   ```
+
+4. **封面用 `onlyCover: true`**：先只看封面，点“开始阅读”进入正文。
+   这不是审美选择，是版面问题——`onlyCover: false` 时封面占满第一屏，而 v5 把侧边栏和搜索框放在 `<main>` 里、封面之后，于是**首屏看不到任何导航**（桌面端要滚一屏，手机端连汉堡按钮都在屏幕外）。
+
+5. **深链少发 404**：`alias: { '/.*/_sidebar.md': '/_sidebar.md' }`。否则从 `notes/xxx` 进入时 docsify 会去找 `notes/_sidebar.md`，404 之后才回退到根目录。
+   不要改成 `loadSidebar: '/_sidebar.md'`——会请求 `http://_sidebar.md/` 并把侧边栏弄空。
+
+6. **每页标题**：v5 没有 `documentTitle` 之类的配置项（那是 v4 教程的残留）。本仓库用一个 6 行插件钩子把页面 `<title>` 改成“当前文章名 · 复利与沉思”。
+
+7. **容错**：`#app` 为空时，`docsify.min.js` 的 `onerror` 会显示“脚本没加载成功 + GitHub 原文链接”；另有一份 `<noscript>` 兜底。
+
+8. **`executeScript: false`**：它只阻断 Markdown 里 `<script>` 标签的执行，**不会清理 HTML，也不会拦内联事件**（`<img onerror>` 仍然会跑）。手记里贴来源不明的 HTML 时要自己看一眼。
+
+其他配置：`loadSidebar` + `subMaxLevel: 2`（侧边栏展开当前页的二级标题）、`auto2top`、`notFoundPage` + `_404.md`、`skipLink: '跳到正文'`。
 
 ---
 
@@ -79,23 +98,25 @@ GitHub Pages 用 `Deploy from a branch` 部署时，默认会走 Jekyll 处理�
 
 - `search.paths` 默认是 `'auto'`：**索引侧边栏（`.sidebar-nav`）里链接到的所有页面**。
 - 如果写成数组，v5 会把数组里的每一项当成**一个要抓取的 Markdown 文件路径**。旧教程里 `paths: ['/', '/notes/', '/topics/']` 的写法在 v5 下只会抓到首页 + 两个 404 目录，结果就是“搜索什么都只出首页”。
-  > 这一点在本仓库里实测过：显式数组只剩下首页可搜；改回 `'auto'` 后，侧边栏里的四篇主题页/手记都能搜到。
+  > 这一点在本仓库里实测过：显式数组只剩下首页可搜；改回 `'auto'` 后，侧边栏里的页面都能搜到。
 - 因此**想让某篇手记能被搜到，就要让它在 `_sidebar.md` 里有一个链接**。目前的做法是：新笔记先在对应主题页里加一行，同时把最近的三五篇放进侧边栏“最近手记”。只挂在主题页里、不在侧边栏的手记能被主题页访问，但不会被搜索索引。
-- 搜索结果缓存在 IndexedDB 里，默认 `maxAge` 为一天；改完内容没看到新结果，可以调小 `maxAge` 或清一次站点数据。
-- **`.docsifyignore` 并不是 Docsify 的功能**，写了也不会生效。要排除某页，就别把它链接进侧边栏；要排除某个搜索框之外的元素，可以给元素加 `data-nosearch`。
+- 搜索结果缓存在 IndexedDB 里，`maxAge` 为一天；改完内容没看到新结果，调小 `maxAge` 或清一次站点数据。
+- **`.docsifyignore` 并不是 Docsify 的功能**，写了也不会生效。要排除某页，就别把它链接进侧边栏；要排除单个搜索结果，可以给那个侧边栏链接加 `data-nosearch`。
 
-### `_drafts/` 的真实边界（重要）
+---
+
+## 六、`_drafts/` 的真实边界（重要）
 
 Docsify 的路由**没有**“下划线开头就不渲染”这种规则：`_sidebar.md`、`_coverpage.md`、`_404.md` 只是配置里的默认文件名，不是路由黑名单。所以在 GitHub Pages 上：
 
 - 因为根目录有 `.nojekyll`，Jekyll 不再过滤下划线目录，`_drafts/未完成的想法.md` **会被原样发布**；
-- 知道或猜到地址的人，直接访问 `https://<站点>/#/_drafts/未完成的想法` 就能看到内容。
+- 知道或猜到地址的人，直接访问 `https://zhycn.github.io/compound-thoughts/#/_drafts/未完成的想法` 就能看到内容。
 
 也就是说 `_drafts/` 只是“不列出来”，不是“看不见”。如果某篇草稿真的不能公开，别推进 `main` 分支：把它留在本地（`.gitignore` 里加 `_drafts/`），或者放独立私有仓库。
 
 ---
 
-## 六、本地预览
+## 七、本地预览
 
 不需要装依赖，两种都行：
 
@@ -112,55 +133,94 @@ npx docsify-cli serve . --port 4000 --open
 
 ---
 
-## 七、部署到 GitHub Pages
+## 八、部署与回滚
 
-1. 把所有文件推到仓库 **`main` 分支根目录**（不要放进子目录）。
-2. 仓库 **Settings → Pages**。
-3. **Source** 选 **Deploy from a branch**，Branch 选 **`main`**，Folder 选 **`/ (root)`**，保存。
-4. 一两分钟后访问：`https://<用户名>.github.io/<仓库名>/`，本仓库即 `https://zhycn.github.io/compound-thoughts/`。
+1. 所有文件推到仓库 **`main` 分支根目录**（不要放进子目录）。
+2. 仓库 **Settings → Pages**：Source 选 **Deploy from a branch**，Branch 选 **`main`**，Folder 选 **`/ (root)`**。
+3. 一两分钟后访问 `https://<用户名>.github.io/<仓库名>/`。
 
-不需要 Actions，不需要构建产物。没开 Pages 之前，站点目录在本地也能完整运行。
+不需要 Actions，不需要构建产物。
+
+**回滚**：Pages 永远发布 `main` 的最新提交，所以把上一次的提交 revert 再 push 即可；也可以用 `gh api repos/zhycn/compound-thoughts/pages/builds/latest` 看构建状态，用 `gh api repos/zhycn/compound-thoughts/pages` 看站点配置。
 
 ---
 
-## 八、主题与封面
+## 九、主题：纸墨（`assets/custom.css`）
 
-v5 的主题模型和 v4 完全不同：**一个 core 主题 + 若干 add-on**，颜色靠 CSS 变量覆盖。add-on 必须排在 `core.min.css` **之后**。
+v5 的主题模型和 v4 完全不同：**一个 core 主题 + 若干 add-on**，全部靠 CSS 变量控制。add-on 必须排在 `core.min.css` **之后**。
 
-- **官方 v5 主题**：`docsify@5/dist/themes/core.min.css`（当前使用）。
-- **深色**：在 `core.min.css` 之后加 `docsify@5/dist/themes/addons/core-dark.min.css`；想让深色跟随系统，给它加 `media="(prefers-color-scheme: dark)"`。v5 的 add-on 只有 `core-dark` 和 `vue` 两个。
-- **`docsify-themeable`**：v4 时代的东西（0.9.0，2022-07 之后没再发版，官方从没声明支持 v5）。实测在 5.1.0 下能正常渲染，但它的整套 `--base-*` 变量命名和 v5 的 `--color-*` 无关；除非就是喜欢那个外观，否则别用，一旦 v5 改结构就会失配。
-- **`catppuccin-docsify@10`**：只是**配色覆盖层**，不提供布局，必须叠在别的主题上；选择器写的是 v4 的类名（`--theme-color`、`.sidebar` 等），不适合直接配 v5 core。另外 npm 包里只有 `mocha/mauve.css`，`.min.css` 是 jsDelivr 现场压缩的结果，别当稳定地址引用。
-- 想全局改配色，覆盖变量即可：`--theme-color`、`--color-bg`、`--color-text`、`--sidebar-*` 等。
+本仓库的选择是：**core 主题打底，再加一层自己的 `assets/custom.css`**，只用变量覆盖 + 少量排版选择器，不 fork、不替换 core。这样上游升级不会把布局打散，改配色也只需要动一个文件。
+
+配色：暖白纸 `#fbf9f4` + 墨色正文 `#2c2925` + 靛青强调 `#3b6b7a`；标题用宋体（`Songti SC` → `Noto Serif CJK SC` → `SimSun`），正文用系统无衬线；手机上加宽字号、收窄留白。
+
+常用变量（改这几个就能换风格）：
+
+| 变量 | 当前值 | 作用 |
+| --- | --- | --- |
+| `--color-bg` | `#fbf9f4` | 纸色（正文底色） |
+| `--color-text` | `#2c2925` | 墨色正文 |
+| `--theme-color` | `#3b6b7a` | 强调色：链接、激活项、按钮 |
+| `--font-family` | PingFang SC 等 | 正文/界面字体 |
+| `--font-size` / `--line-height` | `16.5px` / `1.8` | 中文正文的密度 |
+| `--content-max-width` | `44rem` | 正文栏宽（约 40 个汉字一行） |
+| `--sidebar-bg` / `--sidebar-border-color` | `#f6f2e9` / `#e7e0d2` | 侧边栏纸色与分隔线 |
+| `--cover-bg` | 暖色径向渐变 | 封面背景 |
+| `--button-bg` / `--button-color` | `#2c2925` / `#fbf9f4` | 封面按钮 |
+| `--code-bg` | `#f1ece2` | 行内代码/代码块底色 |
+
+**深色模式**：同一套变量在 `@media (prefers-color-scheme: dark)` 里换一组值，跟随系统，不额外加载官方 `core-dark` add-on（两套都开会互相覆盖）。想手动切换的话，把 `custom.css` 里那段 `@media` 改成 `[data-theme="dark"]` 选择器，再加一个按钮切 `document.documentElement.dataset.theme`。
 
 **封面背景**有两个坑：
 
-1. v5 在**没有**指定封面背景时，每次刷新会**随机生成一条 oklch 渐变**——同一个站点每次打开颜色都不一样。本仓库因此在 `index.html` 的 `<style>` 里固定了 `--cover-bg`。
-2. 用 Markdown 指定背景时（`_coverpage.md` 最后一行写 `![color](#f0f0f0)` 改纯色，或 `![](图片地址)` 换背景图），那一行**必须是最后一段**；而且只要 CSS 里设了 `--cover-bg`，Markdown 的写法就会被忽略——两处只能二选一，别同时改。
+1. v5 在**没有**指定封面背景时，每次刷新会**随机生成一条 oklch 渐变**——同一个站点每次打开颜色都不一样。本仓库在 `custom.css` 里固定了 `--cover-bg`。
+2. 用 Markdown 指定背景时（`_coverpage.md` 最后一行写 `![color](#f0f0f0)` 改纯色，或 `![](图片地址)` 换背景图），那一行**必须是最后一段**；而且只要 CSS 里设了 `--cover-bg`，Markdown 的写法就会被忽略——两处只能二选一。
+
+**官方自带的主题到底有几个**：v5 只有 **1 个 core 主题 + 2 个 add-on**（`core-dark`、`vue`）。包里另外那些 `themes/{vue,buble,dark,dolphin,pure}.css` 是与 4.13.1 字节相同的 v4 遗留文件，v5 文档也不引用它们。网上说的“docsify 自带 4 个/5 个主题”说的是 v4。
+
+**第三方主题**：
+
+- `docsify-themeable`（`theme-simple` 等）：0.9.0，2022 年后没再发版，官方从未声明支持 v5。实测在 5.1.0 下能渲染，但整套 `--base-*` 变量与 v5 的 `--color-*` 无关，不建议。
+- `catppuccin-docsify@10`：只是**配色覆盖层**（不含布局），选择器写的是 v4 类名，配 v5 core 会只改到一部分元素；npm 包里是 `{latte,frappe,macchiato,mocha}/<accent>.css`，没有 `.min.css`（那是 jsDelivr 现场压缩的结果）。
 
 ---
 
-## 九、日常节奏
+## 十、写作与发布流程
 
-- **写新笔记**：`notes/YYYY-MM-DD-标题.md`，写完在对应 `topics/*.md` 里加一行“链接 —— 一句话说明”。
-- **想被搜到**：把这篇也加进 `_sidebar.md` 的“最近手记”，并顺手把最旧的一条挪出去。
-- **暂不公开**：放 `_drafts/`，不链接、不写进侧边栏——不出现在导航和搜索里。注意它仍然会被 Pages 发布（见第五节），真要保密就别推上 `main`。
-- **发布**：`git push`，刷新页面即可，没有构建等待。
+一篇新笔记从创建到上线：
+
+1. **建文件**：`notes/YYYY-MM-DD-标题.md`，第一行写 `# 标题`。
+2. **挂到主题页**：在对应 `topics/*.md` 里加一行
+   ```markdown
+   - [标题](notes/YYYY-MM-DD-标题.md) —— 一句话说明这篇在讲什么
+   ```
+   **链接从站点根目录写起，不要写 `../notes/...`**：v5 默认 `relativePath: false`，`../` 会被原样带进 hash，变成 `#/../notes/…`，还会让上下篇导航失效。
+   代价是这类链接在 GitHub 的 Markdown 预览里点不开（GitHub 按文件所在目录解析）——站点能跑、GitHub 预览不能，取舍时以站点为准；需要在 GitHub 上也能点，就写成完整的 `https://zhycn.github.io/compound-thoughts/#/notes/...`。
+3. **想被搜到**：把这篇也加进 `_sidebar.md` 的“最近手记”，并把最旧的一条挪出去。
+4. **本地看效果**：`npx docsify-cli serve .`，确认标题、链接、上下篇都对。
+5. **发布**：`git push`，等 Pages 重新构建。
+
+其他约定：
+
+- 草稿放 `_drafts/`，不链接；但见第六节，它不是真正的私密空间。
+- 空主题页（如 `自由`、`欲望`）可以只挂几个待写的问题，不要留纯占位符——它们会被搜索索引，也会出现在侧边栏里。
+- 引用格式：`*（非投资建议，仅为个人笔记。）*` 这样的尾部说明沿用现有风格。
 
 ---
 
-## 十、与常见旧教程的差异（照抄最容易踩的坑）
+## 十一、与常见旧教程的差异（照抄最容易踩的坑）
 
 | 旧教程的说法 | 实际情况（Docsify 5.1.0） |
 | --- | --- |
 | `docsify@4` 是稳定版，`@5` 是 RC，别用 | 反了。5.0.0 已于 2026-07-23 正式发布，当前 5.1.0 |
 | 脚本走 `docsify@4/lib/docsify.min.js` | v5 的正式入口是 `docsify@5/dist/docsify.min.js` |
-| 写成 `docsify@5/lib/docsify.min.js` “也能用” | **能加载，但那是 v4.13.1**：v5 包里保留了 `lib/` 目录，内容其实是 v4 构建 + 一行弃用警告。用 `dist/` |
+| 写成 `docsify@5/lib/docsify.min.js` “也能用” | **能加载，但那是 v4.13.1**：v5 包里保留了 `lib/` 目录，内容其实是 v4 构建 + 一行弃用警告 |
 | 插件在 `docsify@4/lib/plugins/`，含 `pagination`、`copy-code` | v5 的插件在 `dist/plugins/`，且**不含** pagination / copy-code |
-| 主题用 `docsify-themeable` | v5 自带 `dist/themes/core.min.css`（+ `addons/core-dark.min.css`） |
+| “官方自带 4 个主题，挑一个用” | v5 只有 core + 两个 add-on（core-dark、vue）；其余是 v4 遗留文件 |
 | `search.paths: ['/', '/notes/', '/topics/']` 指“要索引的目录” | v5 里数组项是**文件路径**；目录式写法只会索引失败，用默认 `'auto'` |
 | 用 `.docsifyignore` 排除草稿 | 没有这个特性；靠“不链接”排除，或用 `data-nosearch` |
 | 封面不用管，默认就好看 | v5 默认是**每次刷新随机生成**的渐变，得自己用 `--cover-bg` 固定 |
-| `catppuccin-docsify/mocha/mauve.min.css` | 包里只有 `.css`，`.min.css` 是 CDN 现场压缩；而且它只是配色层，v4 类名 |
+| `onlyCover: false` 才能“封面和首页同时显示” | 能显示，但首屏没有侧边栏和搜索（它们在封面之后），等于把导航藏起来 |
+| 主题链接写 `docsify@5.1.0/themes/core.min.css` | 少一层 `dist/` 会 404，正确是 `docsify@5.1.0/dist/themes/core.min.css` |
+| `executeScript: false` 就安全了 | 它只挡 `<script>`，不清理 HTML 和内联事件 |
 | 不要漏 `.nojekyll` | 这条是对的，而且仍然是必需项 |
 | `docsify serve .` 默认 3000 端口 | 这条是对的；`--port` 改端口，`--open` 自动开浏览器 |
