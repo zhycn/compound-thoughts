@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no, viewport-fit=cover">
+  <title>复利与沉思</title>
+  <meta name="description" content="关于哲学、理财与长期主义的手记">
+  <meta name="theme-color" content="#2b3a42">
+
+  <!-- Docsify 5 官方主题（core.css 是 v5 的默认主题） -->
+  <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/docsify@5/dist/themes/core.min.css">
+
+  <!-- 可选：深色主题。取消下面这行的注释即可，必须排在 core.min.css 之后 -->
+  <!-- <link rel="stylesheet" href="//cdn.jsdelivr.net/npm/docsify@5/dist/themes/addons/core-dark.min.css"> -->
+
+  <style>
+    /*
+     * Docsify 5 在没指定封面背景时，每次刷新会随机生成一条 oklch 渐变，
+     * 导致同一个站点每次打开颜色都不一样。这里固定成“纸白 → 浅蓝”。
+     * 想换纯色/背景图，也可以改 _coverpage.md 最后一行（见 SETUP.md 第八节）。
+     */
+    :root {
+      --cover-bg: linear-gradient(150deg, #f7f9fb 0%, #dde9f2 100%);
+    }
+  </style>
+</head>
+<body>
+  <div id="app"></div>
+
+  <script>
+    window.$docsify = {
+      name: '复利与沉思',
+      repo: 'https://github.com/zhycn/compound-thoughts',
+      homepage: 'README.md',
+
+      // 侧边栏：根目录 _sidebar.md，当前页二级标题自动展开
+      loadSidebar: true,
+      subMaxLevel: 2,
+      maxLevel: 3,
+
+      // 封面页：_coverpage.md；onlyCover: false 表示封面与首页内容同时显示
+      coverpage: true,
+      onlyCover: false,
+
+      auto2top: true,
+      notFoundPage: true,
+
+      // 站内 Markdown 里不执行内联脚本（默认 false，更安全；确有需要再改 true）
+      executeScript: false,
+
+      // 搜索：paths 默认 'auto'，索引 _sidebar.md 里列出的页面
+      search: {
+        placeholder: '搜索手记',
+        noData: '没有找到相关内容',
+        depth: 3,
+        maxAge: 86400000
+      },
+
+      // 复制代码（docsify-copy-code，v5 未内置）
+      copyCode: {
+        buttonText: '复制',
+        errorText: '失败',
+        successText: '已复制'
+      },
+
+      // 上下篇（docsify-pagination，v5 未内置）
+      pagination: {
+        previousText: '上一篇',
+        nextText: '下一篇',
+        // 只在同一目录内翻页（notes/ 内部、topics/ 内部），不跨主题
+        crossChapter: false
+      }
+    };
+  </script>
+
+  <!-- Docsify 5 运行时（dist 是 v5 的正式构建路径） -->
+  <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/docsify.min.js"></script>
+
+  <!-- 官方插件 -->
+  <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/plugins/search.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/docsify@5/dist/plugins/zoom-image.min.js"></script>
+
+  <!-- 社区插件（docsify 5 未内置，版本已固定） -->
+  <script src="//cdn.jsdelivr.net/npm/docsify-pagination@2.10.1/dist/docsify-pagination.min.js"></script>
+  <script src="//cdn.jsdelivr.net/npm/docsify-copy-code@3.0.2/dist/docsify-copy-code.min.js"></script>
+</body>
+</html>
