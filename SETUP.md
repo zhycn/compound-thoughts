@@ -16,6 +16,7 @@
 ├── assets/
 │   ├── custom.css           # “纸墨”主题：覆盖 v5 变量 + 排版，含深色模式
 │   ├── favicon.svg          # 站点图标
+│   ├── mark.svg             # 封面上的“复利曲线”标记
 │   ├── apple-touch-icon.png # iOS 添加到主屏的图标（180×180）
 │   └── og.png               # 分享卡片图（1200×630）
 ├── README.md                # 首页正文（点封面“开始阅读”进入）
@@ -168,9 +169,9 @@ v5 的主题模型和 v4 完全不同：**一个 core 主题 + 若干 add-on**�
 | `--theme-color` | `#3b6b7a` | 强调色：链接、激活项、按钮 |
 | `--font-family` | PingFang SC 等 | 正文/界面字体 |
 | `--font-size` / `--line-height` | `17px` / `1.85` | 中文正文的密度 |
-| `--content-max-width` | `40rem` | 正文栏宽（约 38–40 个汉字一行） |
+| `--content-max-width` | `46rem` | 正文栏宽（约 43 个汉字一行；想更窄改回 40rem 即可） |
 | `--sidebar-bg` / `--sidebar-border-color` | `#f6f2e9` / `#e7e0d2` | 侧边栏纸色与分隔线 |
-| `--cover-bg` | 暖色径向渐变 | 封面背景 |
+| `--cover-bg` | 纸色底 + 三层淡“墨色晕染” | 封面背景（靛青 / 朱砂 / 赭石，可调 alpha） |
 | `--button-bg` / `--button-color` | `#2c2925` / `#fbf9f4` | 封面按钮 |
 | `--code-bg` | `#f1ece2` | 行内代码/代码块底色 |
 | `--codeblock-*` | 见 `custom.css` | 代码高亮 token 色：core 自带那组在纸色底上只有 2.9:1，这里换成浅色 ≥4.9:1、深色 ≥5.3:1 的一组 |

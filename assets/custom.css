@@ -18,7 +18,7 @@
   --font-size: 17px;
   --line-height: 1.85;
   --font-weight: 400;
-  --content-max-width: 40rem;
+  --content-max-width: 46rem;
   --margin-block: 1.1rem;
   /* v5 用这个变量替代了 v4 的 topMargin：锚点跳转时标题不会贴到视口顶端 */
   --scroll-padding-top: 2.5rem;
@@ -68,7 +68,11 @@
   --button-border-radius: 3px;
 
   /* ---------- 封面 ---------- */
-  --cover-bg: radial-gradient(120% 120% at 50% 0%, #fffdf8 0%, #f2ece0 55%, #e7dfce 100%);
+  --cover-bg:
+    radial-gradient(62% 52% at 12% 6%, rgba(59, 107, 122, 0.34) 0%, rgba(59, 107, 122, 0) 70%),
+    radial-gradient(56% 48% at 90% 12%, rgba(168, 64, 46, 0.20) 0%, rgba(168, 64, 46, 0) 70%),
+    radial-gradient(78% 62% at 50% 110%, rgba(190, 150, 96, 0.34) 0%, rgba(190, 150, 96, 0) 70%),
+    linear-gradient(158deg, #f2f7f7 0%, #f8f2e4 48%, #f0e3ce 100%);
   --cover-bg-overlay: radial-gradient(transparent 62%, rgba(120, 100, 70, 0.12));
   --cover-title-color: #241f1a;
   --cover-title-font: 600 clamp(2.2rem, 7vw, 3.4rem) "Songti SC",
@@ -151,7 +155,17 @@ input:focus-visible,
   background: color-mix(in srgb, var(--theme-color), transparent 78%);
 }
 
-/* ---------- 封面文案 ---------- */
+/* ---------- 封面标记与文案 ---------- */
+.cover-main > p:first-child img {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 1.6rem;
+  display: block;
+}
+.cover-main > p:first-child {
+  margin-block: 0;
+}
+
 .cover-main h1 {
   letter-spacing: 0.05em;
 }
@@ -262,7 +276,11 @@ button.docsify-copy-code-button {
     --blockquote-bg: #201e1a;
     --button-bg: #dcd5c7;
     --button-color: #171614;
-    --cover-bg: radial-gradient(120% 120% at 50% 0%, #211f1b 0%, #171614 60%, #0f0e0d 100%);
+    --cover-bg:
+      radial-gradient(58% 48% at 14% 8%, rgba(127, 179, 196, 0.20) 0%, rgba(127, 179, 196, 0) 72%),
+      radial-gradient(52% 44% at 88% 14%, rgba(224, 138, 118, 0.13) 0%, rgba(224, 138, 118, 0) 72%),
+      radial-gradient(72% 58% at 50% 108%, rgba(120, 96, 62, 0.22) 0%, rgba(120, 96, 62, 0) 72%),
+      linear-gradient(165deg, #1b1a17 0%, #171614 60%, #121110 100%);
     --cover-bg-overlay: radial-gradient(transparent 62%, rgba(0, 0, 0, 0.35));
     --cover-title-color: #f2ede3;
     --mark-bg: #4b3a12;
@@ -280,5 +298,14 @@ button.docsify-copy-code-button {
   .sidebar .search .clear-button::before,
   .sidebar .search .clear-button::after {
     background: #171614;
+  }
+}
+
+/* 手机上封面标记收小（放在文件末尾，确保覆盖前面的基础尺寸） */
+@media (max-width: 600px) {
+  .cover-main > p:first-child img {
+    width: 52px;
+    height: 52px;
+    margin-bottom: 1.1rem;
   }
 }
