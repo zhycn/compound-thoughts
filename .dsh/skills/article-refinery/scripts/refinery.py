@@ -75,6 +75,10 @@ PLACEHOLDER_PATTERNS = [
     (re.compile(r"<标题>|<原文|<URL>|<来源"), "尖括号占位符"),
 ]
 
+REFERENCE_DEF_RE = re.compile(r"^[ \t]{0,3}(?:>[ \t]*)*\[[^\]\n]+\]:[ \t]*\S", re.M)
+REFERENCE_USE_RE = re.compile(r"!?\[[^\]\n]*\]\[[^\]\n]*\]")
+RAW_HTML_TAG_RE = re.compile(r"</?[A-Za-z][A-Za-z0-9-]*(?:\s[^<>]*)?/?>", re.S)
+
 IMAGE_EXTENSIONS = {
     "image/jpeg": ".jpg",
     "image/jpg": ".jpg",
@@ -1040,6 +1044,27 @@ def cmd_check(args: argparse.Namespace, root: Path) -> int:
     for pattern, label in PLACEHOLDER_PATTERNS:
         if pattern.search(scan_text):
             _add_error(errors, "placeholder", f"残留模板占位符：{label}")
+    ref_def = REFERENCE_DEF_RE.search(scan_text)
+    if ref_def:
+        _add_error(
+            errors,
+            "reference-style-link",
+            f"成稿只能使用内联 Markdown 链接，不能有引用定义：{ref_def.group(0).strip()[:80]}",
+        )
+    ref_use = REFERENCE_USE_RE.search(scan_text)
+    if ref_use:
+        _add_error(
+            errors,
+            "reference-style-link",
+            f"成稿只能使用内联 Markdown 链接，不能有引用式链接/图片：{ref_use.group(0)[:80]}",
+        )
+    html_tag = RAW_HTML_TAG_RE.search(scan_text)
+    if html_tag:
+        _add_error(
+            errors,
+            "raw-html",
+            f"成稿不允许原始 HTML 标签，请改用 Markdown：{html_tag.group(0)[:80]}",
+        )
     if "<!--" in draft_text:
         _add_warning(warnings, "html-comment", "成稿里还有 HTML 注释，请确认不是残留的模板提示。")
 

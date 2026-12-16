@@ -457,6 +457,41 @@ class CheckTests(RefineryTestCase):
         self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
         self.assertEqual(self.read_checks()["errors"], [])
 
+    def test_reference_style_links_fail(self) -> None:
+        self.prepare_source()
+        body = (
+            "## 一\n\n"
+            "![图][img]\n\n"
+            "参见[拆解][a]\n\n"
+            "[img]: https://example.com/x.png\n"
+            "[a]: sources/2026-12-16-sample/analysis.md\n"
+        )
+        self.write_draft(self.draft_text(body=body))
+        result = self.run_cli("check", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 1)
+        codes = {item["code"] for item in self.read_checks()["errors"]}
+        self.assertIn("reference-style-link", codes)
+
+    def test_raw_html_tags_fail(self) -> None:
+        self.prepare_source()
+        body = (
+            "## 一\n\n"
+            '<a href="sources/2026-12-16-sample/analysis.md">内部</a>\n\n'
+            '<img src="https://example.com/x.png" alt="图">\n'
+        )
+        self.write_draft(self.draft_text(body=body))
+        result = self.run_cli("check", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 1)
+        codes = {item["code"] for item in self.read_checks()["errors"]}
+        self.assertIn("raw-html", codes)
+
+    def test_markdown_autolinks_are_allowed(self) -> None:
+        self.prepare_source()
+        body = "## 一\n\n参见 <https://example.com/foo_(bar)>。\n"
+        self.write_draft(self.draft_text(body=body))
+        result = self.run_cli("check", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
     def test_similarity_thresholds(self) -> None:
         source_id = "2026-12-16-sim"
         self.prepare_source(source_id, original="")
