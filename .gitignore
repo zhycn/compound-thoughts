@@ -3,6 +3,10 @@
 
 # 依赖
 node_modules/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
 
 # 日志
 *.log
@@ -12,4 +16,6 @@ node_modules/
 .vscode/
 *.iml
 
-# 注意：_drafts/ 默认不忽略（空目录用 .gitkeep 保留），详见 SETUP.md 第六节。
+# 本地私有工作区：来源原文、过程稿、审校记录，不进入公开仓库
+sources/
+_drafts/
