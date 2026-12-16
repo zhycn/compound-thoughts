@@ -137,7 +137,7 @@ $REFINERY check --source <id> --online
 $REFINERY stage --source <id>
 ```
 
-脚本以 git 根目录为工作区，也可用全局 `--root <dir>` 指定（`--root` 写在子命令前）。`stage` 会核对 `checks.json` 的成稿 SHA-256 与两份审校记录；任何一份不是当前成稿的 pass，就拒绝。
+脚本以 git 根目录为工作区，也可用全局 `--root <dir>` 指定（`--root` 写在子命令前）。`stage` 会核对 `checks.json` 的成稿 SHA-256 与两份审校记录，还会要求 `sources/<id>/` 中有非空的 `original.md`、`analysis.md`、`factcheck.md` 和 `screenshot.png`；任何一项不满足就拒绝。
 
 ### 审校记录门禁
 

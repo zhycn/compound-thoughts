@@ -142,7 +142,7 @@ shasum -a 256 _drafts/<id>.md
 $REFINERY stage --source <id>
 ```
 
-`stage` 会复制成稿到 `articles/<id>.md`，并更新 `_sidebar.md` 和 `README.md` 的标记区域。它不会提交、不会推送。失败时按脚本给出的原因回到前面修复，不要绕过。
+`stage` 会复制成稿到 `articles/<id>.md`，并更新 `_sidebar.md` 和 `README.md` 的标记区域。它还会要求 `sources/<id>/` 里有非空的 `analysis.md`、`factcheck.md` 和 `screenshot.png`。它不会提交、不会推送。失败时按脚本给出的原因回到前面修复，不要绕过。
 
 ## 第 9 步：本地预览与验收报告
 
@@ -157,7 +157,8 @@ $REFINERY stage --source <id>
 - 用户说验收通过：确认 `git status` 只包含本站文章相关公开改动，运行测试，提交并推送：
 
   ```bash
-  git add articles assets/articles _sidebar.md README.md
+  git add articles _sidebar.md README.md
+  if [ -d assets/articles ]; then git add assets/articles; fi
   git commit -m "新增文章：<标题>"
   git push origin main
   ```

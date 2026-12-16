@@ -47,16 +47,22 @@ DRAFT_DIR = "_drafts"
 ARTICLE_DIR = "articles"
 REVIEW_DIR = "reviews"
 
-URL_RE = re.compile(r"https?://[^\s<>\"')]+", re.IGNORECASE)
-MD_LINK_RE = re.compile(
-    r"(?<!!)\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)"
-)
-MD_IMAGE_RE = re.compile(
-    r"!\[([^\]]*)\]\(([^)\s]+)(?:\s+\"[^\"]*\")?\)"
-)
+_LABEL_PATTERN = r"((?:\\.|[^\]\\\n])*)"
+MD_IMAGE_START_RE = re.compile(r"!\[" + _LABEL_PATTERN + r"\]\(")
+MD_LINK_START_RE = re.compile(r"(?<!!)\[" + _LABEL_PATTERN + r"\]\(")
 ATTR_LINE_RE = re.compile(r"^\s{0,3}>\s*原文[：:]\s*(.+)$", re.M)
 REF_HEADING_RE = re.compile(r"^##\s+参考来源\s*$", re.M)
 
+PRIVATE_TOP_DIRS = {
+    "sources",
+    "_drafts",
+    ".venv",
+    ".git",
+    "node_modules",
+    ".idea",
+    ".vscode",
+    "__pycache__",
+}
 SIMILARITY_MIN = 20
 SIMILARITY_WARN = 30
 SIMILARITY_FAIL = 60
@@ -172,11 +178,23 @@ def resolve_root(explicit: Path | None) -> Path:
 
 
 def assert_safe_id(value: str, label: str = "source id") -> str:
-    if not value or value in {".", ".."} or any(sep in value for sep in ("/", "\\", "\0")):
+    if (
+        not value
+        or value.startswith(".")
+        or any(sep in value for sep in ("/", "\\", "\0"))
+    ):
         raise RefineryError(f"非法的 {label}：{value!r}")
     if not re.fullmatch(r"[A-Za-z0-9\u0080-\uffff._-]+", value):
         raise RefineryError(f"非法的 {label}：{value!r}")
     return value
+
+
+def source_id_in_use(root: Path, source_id: str) -> bool:
+    return (
+        (root / SOURCE_DIR / source_id).exists()
+        or (root / ARTICLE_DIR / f"{source_id}.md").exists()
+        or (root / DRAFT_DIR / f"{source_id}.md").exists()
+    )
 
 
 def slugify(text: str, max_length: int = 60) -> str:
@@ -226,7 +244,114 @@ def normalize_url(url: str) -> str:
 
 
 def clean_url(url: str) -> str:
-    return url.strip().rstrip(".,;:!?，。；：！？、")
+    return url.strip().rstrip(".,;:!?，。；：！？、）】」》")
+
+
+def _parse_link_destination(text: str, index: int) -> tuple[str, int] | None:
+    """Parse a Markdown link destination allowing balanced parentheses."""
+    length = len(text)
+    i = index
+    while i < length and text[i] in " \t\r\n":
+        i += 1
+    if i < length and text[i] == "<":
+        close = text.find(">", i + 1)
+        if close == -1:
+            return None
+        destination = text[i + 1 : close]
+        i = close + 1
+    else:
+        start = i
+        depth = 0
+        while i < length:
+            ch = text[i]
+            if ch == "\\" and i + 1 < length:
+                i += 2
+                continue
+            if ch == "(":
+                depth += 1
+                i += 1
+                continue
+            if ch == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+                i += 1
+                continue
+            if ch in " \t\r\n" and depth == 0:
+                break
+            i += 1
+        destination = text[start:i]
+        if not destination:
+            return None
+    while i < length and text[i] in " \t\r\n":
+        i += 1
+    if i < length and text[i] in "\"'":
+        quote = text[i]
+        i += 1
+        closed = False
+        while i < length:
+            if text[i] == "\\" and i + 1 < length:
+                i += 2
+                continue
+            if text[i] == quote:
+                i += 1
+                closed = True
+                break
+            i += 1
+        if not closed:
+            return None
+        while i < length and text[i] in " \t\r\n":
+            i += 1
+    if i < length and text[i] == ")":
+        return destination.strip(), i + 1
+    return None
+
+
+def extract_urls(text: str) -> list[str]:
+    """Extract http(s) URLs, allowing balanced parentheses in the path."""
+    urls: list[str] = []
+    cursor = 0
+    while True:
+        match = re.search(r"https?://", text[cursor:], re.IGNORECASE)
+        if not match:
+            break
+        start = cursor + match.start()
+        j = cursor + match.end()
+        depth = 0
+        while j < len(text):
+            ch = text[j]
+            if ch.isspace() or ch in "<>\"'":
+                break
+            if ch == "(":
+                depth += 1
+                j += 1
+                continue
+            if ch == ")":
+                if depth == 0:
+                    break
+                depth -= 1
+                j += 1
+                continue
+            j += 1
+        url = clean_url(text[start:j])
+        if url:
+            urls.append(url)
+        cursor = max(j, start + 1)
+    return urls
+
+
+def iter_markdown_images(text: str):
+    for match in MD_IMAGE_START_RE.finditer(text):
+        parsed = _parse_link_destination(text, match.end())
+        if parsed is not None:
+            yield match.group(1), parsed[0]
+
+
+def iter_markdown_links(text: str):
+    for match in MD_LINK_START_RE.finditer(text):
+        parsed = _parse_link_destination(text, match.end())
+        if parsed is not None:
+            yield match.group(1), parsed[0]
 
 
 def html_meta(html_text: str) -> dict[str, str]:
@@ -584,13 +709,13 @@ def cmd_archive(args: argparse.Namespace, root: Path) -> int:
 
     if args.id:
         source_id = assert_safe_id(args.id, "id")
-        if (root / SOURCE_DIR / source_id).exists():
-            raise RefineryError(f"来源 ID 已存在：sources/{source_id}")
+        if source_id_in_use(root, source_id):
+            raise RefineryError(f"来源 ID 已存在或与文章/草稿冲突：{source_id}")
     else:
         base = f"{datetime.now().astimezone().date().isoformat()}-{slugify(title or hostname_slug(url))}"
         source_id = base
         suffix = 2
-        while (root / SOURCE_DIR / source_id).exists():
+        while source_id_in_use(root, source_id):
             source_id = f"{base}-{suffix}"
             suffix += 1
         assert_safe_id(source_id, "来源 ID")
@@ -684,8 +809,8 @@ def cmd_materials(args: argparse.Namespace, root: Path) -> int:
 
     found: list[tuple[str, str]] = []
     seen: set[str] = set()
-    for match in MD_IMAGE_RE.finditer(text):
-        alt, raw_target = match.group(1).strip(), match.group(2).strip()
+    for alt, raw_target in iter_markdown_images(text):
+        alt, raw_target = alt.strip(), raw_target.strip()
         if raw_target in seen:
             continue
         seen.add(raw_target)
@@ -768,6 +893,32 @@ def resolve_local_target(root: Path, target: str) -> tuple[Path | None, str]:
     return path, ""
 
 
+def is_private_path(root: Path, path: Path) -> bool:
+    try:
+        relative = path.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        return True
+    parts = Path(relative).parts
+    if not parts:
+        return True
+    if parts[0] in PRIVATE_TOP_DIRS:
+        return True
+    if "__pycache__" in parts or relative.endswith((".pyc", ".pyo")):
+        return True
+    if (root / ".git").exists():
+        try:
+            result = subprocess.run(
+                ["git", "-C", str(root), "check-ignore", "-q", "--", relative],
+                capture_output=True,
+                timeout=10,
+            )
+            if result.returncode == 0:
+                return True
+        except (OSError, subprocess.SubprocessError):
+            pass
+    return False
+
+
 def _add_error(errors: list[dict], code: str, message: str) -> None:
     errors.append({"code": code, "message": message})
 
@@ -786,7 +937,7 @@ def _probe_url(url: str) -> dict:
             with urlopen(request, timeout=15) as response:
                 return {"url": url, "status": getattr(response, "status", None)}
         except HTTPError as exc:
-            if method == "HEAD" and exc.code in {405, 501}:
+            if method == "HEAD":
                 continue
             return {"url": url, "status": exc.code}
         except (URLError, OSError, ValueError, TimeoutError) as exc:
@@ -869,7 +1020,7 @@ def cmd_check(args: argparse.Namespace, root: Path) -> int:
     else:
         attr_urls: list[str] = []
         for match in attr_matches:
-            attr_urls.extend(clean_url(url) for url in URL_RE.findall(match.group(1)))
+            attr_urls.extend(extract_urls(match.group(1)))
         if not attr_urls:
             _add_error(errors, "attribution-url-missing", "来源行里没有原文链接。")
         elif source_urls and not ({normalize_url(url) for url in attr_urls} & source_urls):
@@ -882,19 +1033,19 @@ def cmd_check(args: argparse.Namespace, root: Path) -> int:
     if not ref_match:
         _add_error(errors, "references-missing", "缺少 `## 参考来源` 章节。")
     else:
-        ref_urls = {normalize_url(clean_url(url)) for url in URL_RE.findall(scan_text[ref_match.end():])}
+        ref_urls = {normalize_url(url) for url in extract_urls(scan_text[ref_match.end():])}
         if source_urls and not (ref_urls & source_urls):
             _add_error(errors, "reference-source-missing", "“参考来源”中没有原文链接。")
 
     for pattern, label in PLACEHOLDER_PATTERNS:
-        if pattern.search(draft_text):
+        if pattern.search(scan_text):
             _add_error(errors, "placeholder", f"残留模板占位符：{label}")
     if "<!--" in draft_text:
         _add_warning(warnings, "html-comment", "成稿里还有 HTML 注释，请确认不是残留的模板提示。")
 
     # Images.  Scan only non-code text.
-    for match in MD_IMAGE_RE.finditer(scan_text):
-        alt, target = match.group(1), match.group(2).strip()
+    for alt, target in iter_markdown_images(scan_text):
+        target = target.strip()
         if not alt.strip():
             _add_error(errors, "image-alt-empty", f"图片缺少 alt 文本：{target}")
         if target.lower().startswith(("http://", "https://", "//")):
@@ -907,21 +1058,26 @@ def cmd_check(args: argparse.Namespace, root: Path) -> int:
         if problem == "escapes-root":
             _add_error(errors, "image-path-escape", f"图片路径越出仓库：{target}")
             continue
-        if resolved is None or not resolved.is_file():
+        if resolved is None:
+            continue
+        if is_private_path(root, resolved):
+            _add_error(errors, "private-path-reference", f"图片指向未发布的私有路径：{target}")
+            continue
+        if not resolved.is_file():
             _add_error(errors, "image-missing", f"图片文件不存在：{target}")
             continue
         rel_target = relative_posix(resolved, root)
         expected_prefix = f"assets/articles/{source_id}/"
         if not rel_target.startswith(expected_prefix):
-            _add_warning(
-                warnings,
+            _add_error(
+                errors,
                 "image-outside-article-assets",
-                f"图片不在 {expected_prefix} 下：{target}",
+                f"图片必须在 {expected_prefix} 下：{target}",
             )
 
     # Local Markdown links.
-    for match in MD_LINK_RE.finditer(scan_text):
-        target = match.group(2).strip()
+    for _label, target in iter_markdown_links(scan_text):
+        target = target.strip()
         if target.lower().startswith(("http://", "https://", "mailto:", "tel:", "data:")):
             continue
         if target.startswith("#"):
@@ -929,7 +1085,12 @@ def cmd_check(args: argparse.Namespace, root: Path) -> int:
         resolved, problem = resolve_local_target(root, target)
         if problem == "escapes-root":
             _add_error(errors, "link-path-escape", f"站内链接越出仓库：{target}")
-        elif resolved is None or not resolved.exists():
+            continue
+        if resolved is None:
+            continue
+        if is_private_path(root, resolved):
+            _add_error(errors, "private-path-reference", f"链接指向未发布的私有路径：{target}")
+        elif not resolved.exists():
             _add_error(errors, "local-link-missing", f"站内链接目标不存在：{target}")
 
     sim_errors, sim_warnings, similarity = check_similarity(root, original_text, draft_text)
@@ -938,7 +1099,7 @@ def cmd_check(args: argparse.Namespace, root: Path) -> int:
 
     online_results: list[dict] = []
     if args.online:
-        urls = sorted({clean_url(url) for url in URL_RE.findall(scan_text)})
+        urls = sorted(set(extract_urls(scan_text)))
         online_errors, online_warnings, online_results = _check_online_links(urls)
         errors.extend(online_errors)
         warnings.extend(online_warnings)
@@ -1011,13 +1172,19 @@ def _review_gate(source_dir: Path, draft_sha: str) -> tuple[list[str], list[dict
         if data.get("role") != role:
             problems.append(f"{path.name} 的 role 字段不正确")
             continue
+        if data.get("round") != round_no:
+            problems.append(f"{path.name} 的 round 字段与文件名不一致")
+            continue
         if str(data.get("reviewed_draft_sha256", "")).lower() != draft_sha.lower():
             problems.append(f"{role} 最新审校记录（round {round_no}）不是针对当前成稿哈希")
             continue
         if str(data.get("verdict", "")).lower() != "pass":
             problems.append(f"{role} 最新审校 verdict 不是 pass（round {round_no}）")
             continue
-        issues = data.get("issues", [])
+        if "issues" not in data:
+            problems.append(f"{role} 审校记录缺少 issues 字段")
+            continue
+        issues = data.get("issues")
         if not isinstance(issues, list):
             problems.append(f"{role} 审校记录的 issues 不是数组")
             continue
@@ -1047,6 +1214,19 @@ def cmd_stage(args: argparse.Namespace, root: Path) -> int:
     source_dir = root / SOURCE_DIR / source_id
     if not source_dir.is_dir():
         raise RefineryError(f"来源不存在：sources/{source_id}")
+    for required in ("original.md", "meta.json", "screenshot.png", "analysis.md", "factcheck.md"):
+        required_path = source_dir / required
+        missing = not required_path.is_file()
+        empty_text = (
+            not missing
+            and required != "screenshot.png"
+            and not required_path.read_text(encoding="utf-8").strip()
+        )
+        if missing or empty_text:
+            raise RefineryError(
+                f"来源产物不完整：缺少或为空 sources/{source_id}/{required}；"
+                "请先完成抓取核对、内容拆解和事实核订。"
+            )
     draft_path = (
         Path(args.draft).expanduser()
         if args.draft

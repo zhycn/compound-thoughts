@@ -102,6 +102,9 @@ class RefineryTestCase(unittest.TestCase):
         self.write(f"sources/{source_id}/original.md", original)
         self.write(f"sources/{source_id}/meta.json", json.dumps(meta, ensure_ascii=False))
         self.write(f"sources/{source_id}/page.html", "<html></html>")
+        (self.root / f"sources/{source_id}/screenshot.png").write_bytes(b"\x89PNG\r\n\x1a\n")
+        self.write(f"sources/{source_id}/analysis.md", "# 来源分析\n\n测试拆解。\n")
+        self.write(f"sources/{source_id}/factcheck.md", "# 事实核订\n\n测试核订。\n")
         return meta
 
     def draft_text(
@@ -247,6 +250,18 @@ class ArchiveTests(RefineryTestCase):
         second = self.archive()
         self.assertNotEqual(second.returncode, 0)
         self.assertIn("来源 ID 已存在", second.stderr)
+
+    def test_id_starting_with_dot_is_rejected(self) -> None:
+        result = self.archive(source_id=".hidden")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("非法的 id", result.stderr)
+
+    def test_auto_id_avoids_existing_article(self) -> None:
+        today = datetime.now().astimezone().date().isoformat()
+        self.write(f"articles/{today}-已占用.md", "# 已占用\n")
+        result = self.archive("--title", "已占用", source_id=None)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["source_id"], f"{today}-已占用-2")
 
     def test_missing_html_fails_cleanly(self) -> None:
         result = self.run_cli(
@@ -400,6 +415,48 @@ class CheckTests(RefineryTestCase):
         codes = {item["code"] for item in self.read_checks()["errors"]}
         self.assertIn("image-alt-empty", codes)
 
+    def test_placeholder_inside_code_block_is_ignored(self) -> None:
+        self.prepare_source()
+        body = "## 一\n\n正文段落。\n\n```text\nTODO {{模板占位符}}\n```\n"
+        self.write_draft(self.draft_text(body=body))
+        result = self.run_cli("check", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+
+    def test_private_source_references_fail(self) -> None:
+        self.prepare_source()
+        insert = (
+            "![截图](sources/2026-12-16-sample/screenshot.png)\n\n"
+            "参见[拆解](sources/2026-12-16-sample/analysis.md)\n\n"
+        )
+        self.write_draft(self.draft_text().replace("## 二", insert + "## 二"))
+        result = self.run_cli("check", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 1)
+        private_errors = [
+            item for item in self.read_checks()["errors"]
+            if item["code"] == "private-path-reference"
+        ]
+        self.assertGreaterEqual(len(private_errors), 2)
+
+    def test_image_outside_article_assets_fails(self) -> None:
+        self.prepare_source()
+        image = self.root / "assets/other/pic.png"
+        image.parent.mkdir(parents=True, exist_ok=True)
+        image.write_bytes(b"png")
+        body = self.draft_text().replace("## 二", "![图](assets/other/pic.png)\n\n## 二")
+        self.write_draft(body)
+        result = self.run_cli("check", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 1)
+        codes = {item["code"] for item in self.read_checks()["errors"]}
+        self.assertIn("image-outside-article-assets", codes)
+
+    def test_url_with_balanced_parentheses_matches(self) -> None:
+        url = "https://example.com/foo_(bar)"
+        self.prepare_source(url=url)
+        self.write_draft(self.draft_text(url=url))
+        result = self.run_cli("check", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        self.assertEqual(self.read_checks()["errors"], [])
+
     def test_similarity_thresholds(self) -> None:
         source_id = "2026-12-16-sim"
         self.prepare_source(source_id, original="")
@@ -459,6 +516,7 @@ class CheckTests(RefineryTestCase):
             "/gone": (404, b"missing"),
             "/blocked": (403, b"blocked"),
         }
+        head_broken = "/head-missing"
 
         class Handler(http.server.BaseHTTPRequestHandler):
             def do_HEAD(self) -> None:  # noqa: N802
@@ -468,7 +526,10 @@ class CheckTests(RefineryTestCase):
                 self._respond(head=False)
 
             def _respond(self, *, head: bool) -> None:
-                status, body = routes.get(self.path, (404, b"missing"))
+                if self.path == head_broken:
+                    status, body = (404, b"head missing") if head else (200, b"ok")
+                else:
+                    status, body = routes.get(self.path, (404, b"missing"))
                 self.send_response(status)
                 self.send_header("Content-Type", "text/plain")
                 self.send_header("Content-Length", str(len(body)))
@@ -491,6 +552,7 @@ class CheckTests(RefineryTestCase):
         body = (
             "## 一\n\n"
             f"一个可用链接：[好]({base}/ok)；"
+            f"一个只支持 GET 的链接：[GET]({base}{head_broken})；"
             f"一个失效链接：[坏]({base}/gone)；"
             f"一个被拒绝的链接：[拒绝]({base}/blocked)。"
         )
@@ -505,8 +567,15 @@ class CheckTests(RefineryTestCase):
         self.assertTrue(any(item["code"] == "online-link-warning" for item in checks["warnings"]))
         statuses = {item["url"]: item.get("status") for item in checks["online_links"]}
         self.assertEqual(statuses[f"{base}/ok"], 200)
+        self.assertEqual(statuses[f"{base}{head_broken}"], 200)
         self.assertEqual(statuses[f"{base}/gone"], 404)
         self.assertEqual(statuses[f"{base}/blocked"], 403)
+        self.assertFalse(
+            any(
+                head_broken in item["message"]
+                for item in checks["errors"] + checks["warnings"]
+            )
+        )
 
 
 class StageTests(RefineryTestCase):
@@ -597,6 +666,28 @@ class StageTests(RefineryTestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("blocker/major", result.stderr)
 
+    def test_stage_rejects_review_without_issues_field(self) -> None:
+        self.passing_inputs()
+        review = self.root / "sources/2026-12-16-sample/reviews/round-1-fidelity.json"
+        data = json.loads(review.read_text(encoding="utf-8"))
+        data.pop("issues")
+        review.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        result = self.run_cli("stage", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("issues", result.stderr)
+        self.assertFalse((self.root / "articles/2026-12-16-sample.md").exists())
+
+    def test_stage_rejects_review_round_mismatch(self) -> None:
+        self.passing_inputs()
+        review = self.root / "sources/2026-12-16-sample/reviews/round-1-style.json"
+        data = json.loads(review.read_text(encoding="utf-8"))
+        data["round"] = 9
+        review.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+        result = self.run_cli("stage", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("round 字段", result.stderr)
+        self.assertFalse((self.root / "articles/2026-12-16-sample.md").exists())
+
     def test_stage_sorts_articles(self) -> None:
         self.write(
             "articles/2026-12-20-newer.md",
@@ -609,6 +700,14 @@ class StageTests(RefineryTestCase):
         self.assertLess(sidebar.index("articles/2026-12-20-newer.md"), sidebar.index("articles/2026-12-16-sample.md"))
         readme = (self.root / "README.md").read_text(encoding="utf-8")
         self.assertIn("[较新的文章](articles/2026-12-20-newer.md)", readme)
+
+    def test_stage_requires_workflow_artifacts(self) -> None:
+        self.passing_inputs()
+        (self.root / "sources/2026-12-16-sample/analysis.md").unlink()
+        result = self.run_cli("stage", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("analysis.md", result.stderr)
+        self.assertFalse((self.root / "articles/2026-12-16-sample.md").exists())
 
     def test_stage_requires_markers(self) -> None:
         self.passing_inputs()

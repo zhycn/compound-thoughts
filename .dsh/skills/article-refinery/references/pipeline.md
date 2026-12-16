@@ -153,8 +153,9 @@ $REFINERY check --source <id> --online
 它读取 `_drafts/<id>.md`（也可传自定义路径），结果写入 `sources/<id>/checks.json`。硬性错误必须清掉：
 
 - 标题、来源行、原文链接、来源声明、参考来源缺失或格式不对；
-- 图片是远程链接、本地图片不存在、图片缺少 alt 文本；
-- 本地链接失效、占位符没清理；
+- 图片是远程链接、本地图片不存在、图片缺少 alt 文本，或图片不在 `assets/articles/<id>/` 下；
+- 站内链接或图片指向 `sources/`、`_drafts/` 等未发布或被忽略的路径；
+- 本地链接失效、占位符没清理（代码块里的占位符不参与检查）；
 - 与原文未加引号的重合超过硬阈值。
 
 警告单独看：逐字重合警告要改写或改成规范引用；链接 403/429/网络错误先确认是否可正常打开，把真实失效的换掉并在核订记录中处理。不要在警告未判断的情况下直接进入审校。
@@ -170,9 +171,10 @@ shasum -a 256 _drafts/<id>.md
 用 `subagent` 同时启动两个全新子代理，分别给它们 [reviewer-prompts.md](reviewer-prompts.md) 中对应的提示词。提示词里必须填好：
 
 - 仓库根与文件绝对路径：`original.md`、`meta.json`、`factcheck.md`、`_drafts/<id>.md`、`editorial-style.md`；
-- 当前成稿完整 SHA-256；
 - 轮次号；
 - 输出 JSON 路径 `sources/<id>/reviews/round-<n>-<role>.json`。
+
+不要把父代理算出的哈希当作审校依据：审校子代理必须自己运行 `shasum` 计算成稿 SHA-256 并写入自己的 JSON；父代理只在审校后核对哈希是否与当前成稿一致。
 
 子代理必须自己写 JSON；父代理只检查，不代写。审校完成的标准：
 
@@ -189,7 +191,7 @@ shasum -a 256 _drafts/<id>.md
 $REFINERY stage --source <id>
 ```
 
-门禁要求当前成稿哈希同时满足：`checks.json` pass + 两位审校 pass。`stage` 成功后会更新 `articles/<id>.md`、`_sidebar.md` 和 `README.md`。它不提交、不推送。
+门禁要求当前成稿哈希同时满足：`checks.json` pass + 两位审校 pass。`stage` 还会核对 `sources/<id>/` 里有非空的 `original.md`、`analysis.md`、`factcheck.md` 和 `screenshot.png`。成功后会更新 `articles/<id>.md`、`_sidebar.md` 和 `README.md`。它不提交、不推送。
 
 ## 本地预览
 
