@@ -1,3 +1,15 @@
+# macOS
 .DS_Store
+
+# 依赖
 node_modules/
+
+# 日志
 *.log
+
+# IDE / 编辑器本地配置（不入库）
+.idea/
+.vscode/
+*.iml
+
+# 注意：_drafts/ 默认不忽略（空目录用 .gitkeep 保留），详见 SETUP.md 第六节。
