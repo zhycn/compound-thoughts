@@ -1018,28 +1018,45 @@ def cmd_check(args: argparse.Namespace, root: Path) -> int:
     if not source_urls:
         _add_error(errors, "source-meta-url-missing", "meta.json 缺少可用的原文 URL。")
 
-    attr_matches = list(ATTR_LINE_RE.finditer(draft_text))
-    if not attr_matches:
-        _add_error(errors, "attribution-missing", "缺少 `> 原文：` 来源行。")
-    else:
-        attr_urls: list[str] = []
-        for match in attr_matches:
-            attr_urls.extend(extract_urls(match.group(1)))
-        if not attr_urls:
-            _add_error(errors, "attribution-url-missing", "来源行里没有原文链接。")
-        elif source_urls and not ({normalize_url(url) for url in attr_urls} & source_urls):
-            _add_error(errors, "attribution-url-mismatch", "来源行的链接与 meta.json 记录的原文 URL 不一致。")
+    if "原文" in scan_text:
+        _add_error(
+            errors,
+            "editorial-voice",
+            "公开成稿里出现“原文”二字。来源只在“参考来源”里标注；正文用作者、文章、书中等自然称呼。",
+        )
+    if "原书" in scan_text:
+        _add_warning(
+            warnings,
+            "editorial-voice",
+            "公开成稿里出现“原书”。建议改为作者、书中、这本书等自然称呼。",
+        )
+    if "核订说明" in scan_text:
+        _add_error(
+            errors,
+            "correction-notes-in-article",
+            "公开成稿不设“核订说明”。请把纠正记录留在 factcheck.md 与验收报告中。",
+        )
 
-    if "本文保留原文核心内容" not in draft_text:
-        _add_error(errors, "statement-missing", "缺少“本文保留原文核心内容”整理声明。")
+    if "本文根据下列来源整理改写" not in draft_text:
+        _add_error(errors, "statement-missing", "缺少“本文根据下列来源整理改写”的整理声明。")
 
     ref_match = REF_HEADING_RE.search(scan_text)
     if not ref_match:
         _add_error(errors, "references-missing", "缺少 `## 参考来源` 章节。")
     else:
-        ref_urls = {normalize_url(url) for url in extract_urls(scan_text[ref_match.end():])}
+        ref_text = scan_text[ref_match.end():]
+        ref_urls = {normalize_url(url) for url in extract_urls(ref_text)}
         if source_urls and not (ref_urls & source_urls):
-            _add_error(errors, "reference-source-missing", "“参考来源”中没有原文链接。")
+            _add_error(errors, "reference-source-missing", "“参考来源”中没有来源文章链接。")
+        else:
+            ref_links = list(iter_markdown_links(ref_text))
+            first_url = normalize_url(ref_links[0][1]) if ref_links else ""
+            if source_urls and first_url not in source_urls:
+                _add_error(
+                    errors,
+                    "reference-source-first",
+                    "“参考来源”的第 1 条链接必须是来源文章；补充来源列在后面。",
+                )
 
     for pattern, label in PLACEHOLDER_PATTERNS:
         if pattern.search(scan_text):

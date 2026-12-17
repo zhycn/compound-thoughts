@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no, viewport-fit=cover">
   <title>复利与沉思</title>
-  <meta name="description" content="一个中文文章精编工作台：保留原文核心内容，优化结构、表达与事实，并标注来源。">
+  <meta name="description" content="一个中文文章精编工作台：保留来源文章核心内容，优化结构、表达与事实，并在文末标注来源。">
   <meta name="author" content="zhycn">
 
   <link rel="canonical" href="https://zhycn.github.io/compound-thoughts/">
@@ -17,7 +17,7 @@
   <meta property="og:locale" content="zh_CN">
   <meta property="og:site_name" content="复利与沉思">
   <meta property="og:title" content="复利与沉思">
-  <meta property="og:description" content="一个中文文章精编工作台：保留原文核心内容，优化结构、表达与事实，并标注来源。">
+  <meta property="og:description" content="一个中文文章精编工作台：保留来源文章核心内容，优化结构、表达与事实，并在文末标注来源。">
   <meta property="og:url" content="https://zhycn.github.io/compound-thoughts/">
   <meta property="og:image" content="https://zhycn.github.io/compound-thoughts/assets/og.png">
   <meta property="og:image:width" content="1200">
@@ -115,6 +115,20 @@
 
             // 顶部进度条是装饰，读屏念它没有意义（Docsify 自己给的 aria-label 是 Loading...）
             hideProgress();
+          });
+
+          // 正文图片按仓库根目录写（assets/...）。Docsify 会把 articles/ 下的相对路径
+          // 解析成 /articles/assets/...，这里统一抬回站点根目录，本地预览与
+          // GitHub Pages 的子路径部署都能正确加载，文章里不必写死部署路径。
+          hook.doneEach(function () {
+            var root = location.pathname.replace(/[^/]*$/, '');
+            var images = document.querySelectorAll('.markdown-section img[data-origin]');
+            for (var i = 0; i < images.length; i++) {
+              var origin = images[i].getAttribute('data-origin') || '';
+              if (origin.indexOf('assets/') === 0) {
+                images[i].setAttribute('src', root + origin);
+              }
+            }
           });
 
           // 进度条是 Docsify 在渲染之后才插进 DOM 的，可能晚于 doneEach，所以两种时机都补一次

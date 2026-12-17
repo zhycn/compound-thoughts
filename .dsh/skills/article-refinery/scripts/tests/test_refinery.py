@@ -121,17 +121,15 @@ class RefineryTestCase(unittest.TestCase):
                 "并不是为了给自己打分，而是为了让以后能回头检查判断是否有根据。"
                 "人若只依赖回想，往往会挑对自己有利的片段。\n\n"
                 "## 二\n\n"
-                "原文还提醒，只保留完成的日期会误判自身的稳定程度。"
+                "作者还提醒，只保留完成的日期会误判自身的稳定程度。"
                 "把没有完成的日子也留下，反而更容易看清哪些情形让人停下。"
             )
         return (
             f"# {title}\n\n"
-            f"> 原文：[原标题]({url}) · 测试作者 · 2026-12-01\n"
-            ">\n"
-            "> 本文保留原文核心内容，经结构、表达和事实核订后整理为中文。\n\n"
             f"{body}\n\n"
             "## 参考来源\n\n"
-            f"- [原标题]({url})\n"
+            "本文根据下列来源整理改写。\n\n"
+            f"- [原标题]({url}) · 测试作者 · 2026-12-01\n"
         )
 
     def write_draft(
@@ -334,22 +332,23 @@ class CheckTests(RefineryTestCase):
         self.assertEqual(checks["errors"], [])
         self.assertTrue(checks["draft_sha256"])
 
-    def test_missing_attribution_fails(self) -> None:
+    def test_source_must_be_first_reference(self) -> None:
         self.prepare_source()
         draft = self.draft_text().replace(
-            "> 原文：[原标题](https://example.com/article) · 测试作者 · 2026-12-01\n",
-            "",
+            "- [原标题](https://example.com/article) · 测试作者 · 2026-12-01\n",
+            "- [其他来源](https://example.com/other)\n"
+            "- [原标题](https://example.com/article) · 测试作者 · 2026-12-01\n",
         )
         self.write_draft(draft)
         result = self.run_cli("check", "--source", "2026-12-16-sample")
         self.assertEqual(result.returncode, 1)
         codes = {item["code"] for item in self.read_checks()["errors"]}
-        self.assertIn("attribution-missing", codes)
+        self.assertIn("reference-source-first", codes)
 
     def test_missing_statement_fails(self) -> None:
         self.prepare_source()
         draft = self.draft_text().replace(
-            "> 本文保留原文核心内容，经结构、表达和事实核订后整理为中文。\n\n",
+            "本文根据下列来源整理改写。\n\n",
             "",
         )
         self.write_draft(draft)
@@ -357,6 +356,24 @@ class CheckTests(RefineryTestCase):
         self.assertEqual(result.returncode, 1)
         codes = {item["code"] for item in self.read_checks()["errors"]}
         self.assertIn("statement-missing", codes)
+
+    def test_editorial_voice_fails(self) -> None:
+        self.prepare_source()
+        draft = self.draft_text(body="## 一\n\n原文还提醒过这一点。\n")
+        self.write_draft(draft)
+        result = self.run_cli("check", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 1)
+        codes = {item["code"] for item in self.read_checks()["errors"]}
+        self.assertIn("editorial-voice", codes)
+
+    def test_correction_section_in_article_fails(self) -> None:
+        self.prepare_source()
+        draft = self.draft_text() + "\n## 核订说明\n\n- 测试核订。\n"
+        self.write_draft(draft)
+        result = self.run_cli("check", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 1)
+        codes = {item["code"] for item in self.read_checks()["errors"]}
+        self.assertIn("correction-notes-in-article", codes)
 
     def test_missing_references_fails(self) -> None:
         self.prepare_source()
@@ -504,7 +521,7 @@ class CheckTests(RefineryTestCase):
         self.prepare_source(source_id, original=phrase_warn)
         body = (
             "## 一\n\n"
-            f"这是一段新的表述，其中保留了原文的一句话：{phrase_warn}。"
+            f"这是一段新的表述，其中保留了来源文章的一句话：{phrase_warn}。"
             "其他部分全部重新组织，用来触发低级别的逐字重合警告。"
         )
         self.write_draft(self.draft_text(source_id, body=body), source_id)
@@ -520,7 +537,7 @@ class CheckTests(RefineryTestCase):
         self.prepare_source(source_id, original=phrase_fail)
         body = (
             "## 一\n\n"
-            f"这是一段新的表述，其中保留了原文的一句话：{phrase_fail}。"
+            f"这是一段新的表述，其中保留了来源文章的一句话：{phrase_fail}。"
             "其他部分全部重新组织，用来验证长段重合会失败。"
         )
         self.write_draft(self.draft_text(source_id, body=body), source_id)
@@ -726,7 +743,8 @@ class StageTests(RefineryTestCase):
     def test_stage_sorts_articles(self) -> None:
         self.write(
             "articles/2026-12-20-newer.md",
-            "# 较新的文章\n\n> 原文：[原标题](https://example.com/new) · 测试作者\n",
+            "# 较新的文章\n\n正文。\n\n## 参考来源\n\n本文根据下列来源整理改写。\n\n"
+            "- [原标题](https://example.com/new) · 测试作者\n",
         )
         self.passing_inputs()
         result = self.run_cli("stage", "--source", "2026-12-16-sample")

@@ -12,6 +12,21 @@ test -x .venv/bin/python || python3 -m venv .venv
 
 Python 3.11+。`.venv/` 已被忽略。
 
+### 临时工作目录
+
+所有临时文件统一放在仓库根的 `.work/article-refinery/`，不要丢在仓库根目录或依赖命令行临时目录：
+
+- 抓取目录：`.work/article-refinery/capture-<时间戳>/`
+- 页面快照、临时 HTML、一次性脚本、浏览器临时状态也放这里。
+- `.work/` 与 `.tmp*/` 已在 `.gitignore` 中忽略；`git status` 不应出现这些目录。
+- `sources/` 与 `_drafts/` 是存档工作区，不要移动或混入 `.work/`。
+
+开始前：
+
+```bash
+mkdir -p .work/article-refinery
+```
+
 常用变量：
 
 ```bash
@@ -23,7 +38,9 @@ REFINERY=".venv/bin/python .dsh/skills/article-refinery/scripts/refinery.py"
 开始前加载 `agent-browser` skill。不要用 `curl` / `urllib` 抓原网页来替代浏览器。
 
 ```bash
-CAPTURE_DIR="$(mktemp -d)"
+WORK_DIR=".work/article-refinery"
+CAPTURE_DIR="$WORK_DIR/capture-$(date +%Y%m%d-%H%M%S)"
+mkdir -p "$CAPTURE_DIR"
 SESSION="refinery-$(date +%s)"
 
 agent-browser --session "$SESSION" open "<URL>"
@@ -75,7 +92,7 @@ $REFINERY archive \
 
 可选：`--title`、`--author`、`--published`、`--sitename`、`--id`、`--favor-recall`。只有当页面元数据缺失或错误时才传这些字段；不要编造。
 
-输出是 JSON，包含 `source_id`。之后所有路径使用 `sources/<source_id>/`。清理临时目录，但 `sources/` 里的存档保留。
+输出是 JSON，包含 `source_id`。之后所有路径使用 `sources/<source_id>/`。临时文件留在这里的 `.work/article-refinery/` 下，按需清理 `capture-*`；`sources/` 里的存档保留。
 
 ### 抽取完整性检查
 
@@ -111,38 +128,32 @@ $REFINERY materials --source <id>
 2. 强因果、绝对化判断要警惕；原文是观点就不要改写成事实。
 3. 优先使用原始论文、官方统计、法规原文、机构公告；二手报道只能作为线索。
 4. 没打开核实的页面不要写进“参考来源”；链接必须真实可访问。
-5. 有更准确但仍保留原意的修正，写入成稿“核订说明”：原文怎么说 → 纠正为什么 → 来源。
+5. 有更准确但仍保留原意的修正，把“原说法 → 纠正 → 来源”写入 `sources/<id>/factcheck.md` 和验收报告；公开成稿直接采用正确说法，不设“核订说明”。
 6. 无法核实时，不改成新的确定说法，也不删掉后假装不存在；保留并标明不确定。
-7. 原文带日期的数据如果已经过时，可以补当前数据，但必须标注核实日期和来源，不能默默替换。
+7. 来源文章带日期的数据如果已经过时，可以补当前数据，但必须标注核实日期和来源，不能默默替换。
 
-## 改写与来源块
+## 改写与来源标注
 
-成稿正文顶部的标准结构：
+公开成稿从标题直接进入正文，不设开头的来源块，也不设“核订说明”。文末按下面的格式收束：
 
 ```markdown
 # 标题
 
-> 原文：[原文标题](https://example.com/article) · 作者/出处 · 发布日期
->
-> 本文保留原文核心内容，经结构、表达和事实核订后整理为中文。
-```
-
-元数据确实缺失时，省略对应部分，但 `> 原文：` 行和整理声明必须保留。原文标题可优化；优化后的标题写 H1，原文标题保留在来源块。
-
-正文结束：
-
-```markdown
-## 核订说明
-
-- 原文称……；据 [来源名](https://...) 应为……。
+正文……
 
 ## 参考来源
 
-- [原文标题](https://example.com/article)
+本文根据下列来源整理改写。
+
+- [来源标题](https://example.com/article) · 作者/出处 · 发布日期
 - [补充核实来源](https://...)
 ```
 
-没有事实纠正就不加“核订说明”。“参考来源”始终保留，至少包含原文。
+- “参考来源”第 1 条必须是来源文章；标题保持原样（H1 可优化），作者/出处/日期按 `meta.json` 能确认的写，未知则省略。
+- 正文不要出现“原文”“原书”“核订说明”等校订口吻；用作者、文章、书中、这项研究等自然称呼。来源只在“参考来源”和文末整理声明中出现。
+- 事实纠正写入 `sources/<id>/factcheck.md` 和验收报告；成稿直接呈现核正后的说法，必要时用行内链接标注依据。
+- “本文根据下列来源整理改写。”必须保留，不能只留链接。
+- 图片、表格、直接引语和引文出处仍按下面各节处理。
 
 ## 自动检查
 
@@ -152,7 +163,8 @@ $REFINERY check --source <id> --online
 
 它读取 `_drafts/<id>.md`（也可传自定义路径），结果写入 `sources/<id>/checks.json`。硬性错误必须清掉：
 
-- 标题、来源行、原文链接、来源声明、参考来源缺失或格式不对；
+- 标题缺失，或参考来源缺失、来源文章不在第 1 条、整理声明缺失；
+- 正文出现“原文”“原书”或“核订说明”等校订口吻；
 - 图片是远程链接、本地图片不存在、图片缺少 alt 文本，或图片不在 `assets/articles/<id>/` 下；
 - 站内链接或图片指向 `sources/`、`_drafts/` 等未发布或被忽略的路径；
 - 引用式链接/定义（`[ref]: URL`、`[文字][ref]`）或原始 HTML 标签；
@@ -210,7 +222,7 @@ python3 -m http.server 3000 --bind 127.0.0.1
 
 - `http://127.0.0.1:3000/` 首页最新文章入口
 - `http://127.0.0.1:3000/#/articles/<id>` 文章页
-- 标题、来源块、参考来源、图片、侧边栏文章列表、上一篇/下一篇
+- 标题、正文开头、文末整理声明、参考来源（第 1 条是来源文章）、图片、侧边栏文章列表、上一篇/下一篇
 - 搜索文章标题能找到该篇
 
 截图保存到 `sources/<id>/preview.png`。
