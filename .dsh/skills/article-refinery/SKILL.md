@@ -156,16 +156,21 @@ $REFINERY stage --source <id>
 ## 第 10 步：验收后
 
 - 用户说验收不通过：只改有问题的地方 → 重跑 `check` → 重新审校 → `stage` → 更新预览和验收报告，然后再次等待验收。
-- 用户说验收通过：确认 `git status` 只包含本站文章相关公开改动，运行测试，提交并推送：
+- 用户说验收通过：确认 `git status` 只包含本站文章相关公开改动，运行测试，在功能分支提交并推送，再开 PR 合入 `main`。`main` 有分支保护，不能直接 push：
 
   ```bash
+  BRANCH="articles/<id>"
+  git switch -c "$BRANCH"
   git add articles _sidebar.md README.md
   if [ -d assets/articles ]; then git add assets/articles; fi
   git commit -m "新增文章：<标题>"
-  git push origin main
+  git push -u origin "$BRANCH"
+  gh pr create --base main --head "$BRANCH" \
+    --title "新增文章：<标题>" --body "文章精编稿，已通过检查与审校。"
+  gh pr merge --squash --delete-branch
   ```
 
-  不要把 `sources/`、`_drafts/` 或未验收的改动推上去。
+  仓库的 `main` 只允许通过 PR 合并（squash-only，管理员也不能绕过），不能直接 push。合并前确认测试和审校都通过。不要把 `sources/`、`_drafts/` 或未验收的改动推上去。没有 `gh` 时，在 GitHub 网页开 PR 并选择 Squash and merge。
 
 ## 失败时
 

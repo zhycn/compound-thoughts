@@ -103,7 +103,7 @@ python3 -m venv .venv
 7. 启动两个独立 `subagent` 审校，分别写 `sources/<id>/reviews/round-<n>-fidelity.json` 和 `round-<n>-style.json`；有 blocker/major 就返工重审；
 8. 检查与双审校通过后 `refinery.py stage --source <id>`，进入 `articles/` 并更新侧边栏、首页最新；
 9. 本地预览、截图、写 `sources/<id>/acceptance.md`，等待用户验收；
-10. **用户明确验收后才 `git commit` / `git push`**。
+10. **用户明确验收后才 `git commit` / `git push`**，然后开 PR 合入受保护的 `main`。
 
 工作流的完整规则在 `.dsh/skills/article-refinery/SKILL.md`，不要绕过 skill 的检查和审校直接手写文章。
 
@@ -177,12 +177,12 @@ npx docsify-cli serve . --port 3000
 
 ## 八、部署与回滚
 
-1. 提交并推送到仓库 `main` 分支根目录（`git push`）。
+1. 在功能分支提交并推送，然后开 PR 合入 `main`（`main` 有分支保护，不能直接 push）。
 2. GitHub Pages：Settings → Pages → Source 选 **Deploy from a branch**，Branch `main`，Folder `/`。
 3. 不需要 Actions 或构建。
 4. 回滚：revert 对应提交并 push；或用 `gh api repos/zhycn/compound-thoughts/pages` 查配置、`gh api repos/zhycn/compound-thoughts/pages/builds/latest` 查构建。
 
-推送前确认没有 `sources/`、`_drafts/` 或未验收文章；只有用户验收通过后才 push。
+推送前确认没有 `sources/`、`_drafts/` 或未验收文章；只有用户验收通过后才提交并开 PR。
 
 ---
 

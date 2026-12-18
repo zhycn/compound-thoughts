@@ -232,4 +232,4 @@ python3 -m http.server 3000 --bind 127.0.0.1
 验收报告写在 `sources/<id>/acceptance.md`。最终回复必须明确说明未提交、等待验收。
 
 - 用户验收不通过：按反馈修稿，必要时补事实核订；重跑 `check`、重新审校、重新 `stage`，重新验证预览。
-- 用户验收通过：检查 `git status`，只添加公开文章相关文件，执行测试，提交并推送；`sources/`、`_drafts/`、`.venv/` 永远不提交。
+- 用户验收通过：检查 `git status`，只添加公开文章相关文件，执行测试，在功能分支提交并推送，然后开 PR 合入 `main`；`main` 有分支保护，不能直接 push。`sources/`、`_drafts/`、`.venv/` 永远不提交。
