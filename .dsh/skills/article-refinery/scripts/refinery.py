@@ -40,6 +40,8 @@ SIDEBAR_START = "<!-- articles:start -->"
 SIDEBAR_END = "<!-- articles:end -->"
 README_START = "<!-- latest:start -->"
 README_END = "<!-- latest:end -->"
+README_ALL_START = "<!-- all-articles:start -->"
+README_ALL_END = "<!-- all-articles:end -->"
 EMPTY_ARTICLES = "（暂无文章。）"
 
 SOURCE_DIR = "sources"
@@ -1313,6 +1315,7 @@ def cmd_stage(args: argparse.Namespace, root: Path) -> int:
     readme_text = readme_path.read_text(encoding="utf-8")
     replace_marker_region(sidebar_text, SIDEBAR_START, SIDEBAR_END, "validation")
     replace_marker_region(readme_text, README_START, README_END, "validation")
+    replace_marker_region(readme_text, README_ALL_START, README_ALL_END, "validation")
 
     atomic_write_text(article_path, draft_text)
     entries = article_entries(root)
@@ -1323,6 +1326,9 @@ def cmd_stage(args: argparse.Namespace, root: Path) -> int:
     )
     new_readme = replace_marker_region(
         readme_text, README_START, README_END, render_latest_link(entries)
+    )
+    new_readme = replace_marker_region(
+        new_readme, README_ALL_START, README_ALL_END, render_article_links(entries)
     )
     atomic_write_text(sidebar_path, new_sidebar)
     atomic_write_text(readme_path, new_readme)

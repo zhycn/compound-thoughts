@@ -60,7 +60,11 @@ class RefineryTestCase(unittest.TestCase):
             "## 最新\n\n"
             "<!-- latest:start -->\n"
             "（暂无文章。）\n"
-            "<!-- latest:end -->\n"
+            "<!-- latest:end -->\n\n"
+            "## 全部文章\n\n"
+            "<!-- all-articles:start -->\n"
+            "（暂无文章。）\n"
+            "<!-- all-articles:end -->\n"
         )
 
     def run_cli(self, *args: str) -> subprocess.CompletedProcess[str]:
@@ -753,6 +757,21 @@ class StageTests(RefineryTestCase):
         self.assertLess(sidebar.index("articles/2026-12-20-newer.md"), sidebar.index("articles/2026-12-16-sample.md"))
         readme = (self.root / "README.md").read_text(encoding="utf-8")
         self.assertIn("[较新的文章](articles/2026-12-20-newer.md)", readme)
+
+    def test_stage_lists_all_articles_in_readme(self) -> None:
+        self.write("articles/2026-12-20-newer.md", "# 较新的文章\n\n正文。\n")
+        self.passing_inputs()
+        result = self.run_cli("stage", "--source", "2026-12-16-sample")
+        self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+        readme = (self.root / "README.md").read_text(encoding="utf-8")
+        latest = readme.split("<!-- latest:start -->", 1)[1].split("<!-- latest:end -->", 1)[0]
+        all_articles = readme.split("<!-- all-articles:start -->", 1)[1].split(
+            "<!-- all-articles:end -->", 1
+        )[0]
+        self.assertIn("[较新的文章](articles/2026-12-20-newer.md)", latest)
+        self.assertNotIn("articles/2026-12-16-sample.md", latest)
+        self.assertIn("[较新的文章](articles/2026-12-20-newer.md)", all_articles)
+        self.assertIn("[测试文章标题](articles/2026-12-16-sample.md)", all_articles)
 
     def test_stage_requires_workflow_artifacts(self) -> None:
         self.passing_inputs()
